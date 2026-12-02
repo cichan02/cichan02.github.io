@@ -58,6 +58,19 @@ function validateBlock(raw: unknown): Block {
   return b;
 }
 
+/** Older `place()` versions could duplicate a block on edit; keep the last write. */
+function dedupeById(blocks: Block[]): Block[] {
+  const seen = new Set<string>();
+  const out: Block[] = [];
+  for (let i = blocks.length - 1; i >= 0; i--) {
+    const b = blocks[i];
+    if (!b || seen.has(b.id)) continue;
+    seen.add(b.id);
+    out.push(b);
+  }
+  return out.reverse();
+}
+
 function validateTimer(raw: unknown): Timer {
   if (!isObj(raw) || typeof raw.act !== 'string' || !isDay(raw.day) ||
       typeof raw.startMin !== 'number' || typeof raw.startTs !== 'number') {
@@ -82,8 +95,7 @@ function validateTimers(rawTimers: unknown, legacyTimer: unknown): Record<string
   return out;
 }
 
-function validatePomodoro(raw: unknown): Pomodoro | null {
-  if (raw === null || raw === undefined) return null;
+function validatePomodoro(raw: unknown): Pomodoro | null {  if (raw === null || raw === undefined) return null;
   if (!isObj(raw) || typeof raw.act !== 'string' || !isDay(raw.day) ||
       (raw.mode !== 'focus' && raw.mode !== 'break') ||
       typeof raw.durationMin !== 'number' || typeof raw.endTs !== 'number') {
@@ -136,7 +148,7 @@ export function validate(raw: unknown): AppData {
   if (!Array.isArray(raw.acts)) throw new DataError('acts: expected an array');
   if (!Array.isArray(raw.blocks)) throw new DataError('blocks: expected an array');
   const acts = raw.acts.map(validateActivity);
-  const blocks = raw.blocks.map(validateBlock);
+  const blocks = dedupeById(raw.blocks.map(validateBlock));
   const notes: Record<string, string> = {};
   if (raw.notes !== undefined) {
     if (!isObj(raw.notes)) throw new DataError('notes: expected an object');

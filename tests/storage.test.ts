@@ -108,6 +108,16 @@ describe('validation', () => {
     expect(() => validate(legacy)).not.toThrow();
   });
 
+  it('dedupes blocks that share an id, keeping the newest write', () => {
+    const b1 = { id: 'b1', track: 'plan' as const, day: '2026-01-05', start: 480, end: 540, act: 'work' };
+    const b2 = { id: 'x', track: 'actual' as const, day: '2026-01-05', start: 600, end: 660, act: 'work' };
+    const b1Edited = { ...b1, name: 'Deep work' };
+    const res = validate(data({ blocks: [b1, b2, b1Edited] }));
+    expect(res.blocks).toHaveLength(2);
+    expect(res.blocks.find(b => b.id === 'b1')?.name).toBe('Deep work');
+    expect(res.blocks.find(b => b.id === 'x')).toBeDefined();
+  });
+
   it('defaults a missing period to the current week (legacy payloads)', () => {
     const legacy = data();
     delete (legacy as Partial<AppData>).period;

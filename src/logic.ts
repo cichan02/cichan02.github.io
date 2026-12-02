@@ -30,7 +30,8 @@ const ov = (a1: number, a2: number, b1: number, b2: number): number =>
 export const place = (blocks: Block[], b: Block): Block[] => {
   const out: Block[] = [];
   for (const o of blocks) {
-    if (o.track !== b.track || o.day !== b.day || o.id === b.id || o.end <= b.start || o.start >= b.end) {
+    if (o.id === b.id) continue; // replace: the old version is dropped, b is pushed below
+    if (o.track !== b.track || o.day !== b.day || o.end <= b.start || o.start >= b.end) {
       out.push(o);
       continue;
     }

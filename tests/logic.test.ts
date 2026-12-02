@@ -48,6 +48,15 @@ describe('place()', () => {
     expect(out.map(x => x.id)).toEqual(['b']);
   });
 
+  it('replaces instead of duplicating when the id matches (edit flow)', () => {
+    const a = PLAN('a', 480, 600);
+    const edited = { ...a, name: 'Deep work' };
+    const out = place([a], edited);
+    expect(out).toHaveLength(1);
+    expect(out[0]?.id).toBe('a');
+    expect(out[0]?.name).toBe('Deep work');
+  });
+
   it('keeps overlaps on another day, track or touching edges', () => {
     const otherDay = PLAN('d', 480, 600, 'work', '2026-01-06');
     const otherTrack = ACTUAL('t', 480, 600);
