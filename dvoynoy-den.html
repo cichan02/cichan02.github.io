@@ -1,0 +1,1031 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Double Day — plan vs actual</title>
+<style>
+:root{
+  --bg:#F2F2F7; --card:#FFFFFF; --ink:#1C1C1E; --mute:#8E8E93; --line:#E7E7EC; --soft:#F5F5F9;
+  --now:#FF453A; --good:#30B88A; --bad:#FF6B4A; --grey:#A1A5AE; --acc:#E8A33D;
+  --font:ui-rounded,"SF Pro Rounded","Nunito","Segoe UI Rounded",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  color-scheme:light dark;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#000000; --card:#1C1C1E; --ink:#F2F2F7; --mute:#8E8E93; --line:#2C2C2E; --soft:#262628; --acc:#F0B254;}
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font);-webkit-tap-highlight-color:transparent;font-variant-numeric:tabular-nums}
+button{font:inherit;color:inherit;cursor:pointer;transition:transform .12s ease,background-color .15s ease,opacity .15s ease}
+button:active{transform:scale(.96)}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+#app{max-width:520px;margin:0 auto;padding:18px 16px 96px}
+h1{font-size:30px;line-height:1.05;letter-spacing:-.02em;margin:0;font-weight:800;text-transform:capitalize}
+h2{font-size:16px;margin:0 0 2px;font-weight:700}
+.mute{color:var(--mute)}
+.small{font-size:12.5px}
+.row{display:flex;align-items:center;gap:8px}
+.sp{flex:1}
+.top{display:flex;align-items:center;gap:6px;min-height:52px}
+.ib{width:36px;height:36px;border-radius:50%;border:0;background:var(--card);display:grid;place-items:center;padding:0}
+.ib svg{width:18px;height:18px}
+.pill{border:0;background:var(--card);border-radius:999px;padding:8px 14px;font-size:13.5px;font-weight:600}
+.card{background:var(--card);border-radius:24px;padding:16px;margin-top:14px}
+.card.tight{border-radius:20px;padding:12px 14px}
+.pies{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pies.three{grid-template-columns:1fr 1fr 1fr}
+.pie{text-align:center}
+.pie svg{width:100%;max-width:150px;height:auto}
+.pie .cap{font-size:12.5px;color:var(--mute);margin-top:2px}
+.dc{font-size:17px;font-weight:800;text-anchor:middle;fill:var(--ink)}
+.ds{font-size:7.5px;text-anchor:middle;fill:var(--mute)}
+.seg-c{transition:opacity .2s}
+.anim .seg-c,.enter .seg-c{animation:draw .95s cubic-bezier(.22,.8,.2,1) both;animation-delay:calc(var(--i)*70ms)}
+@keyframes draw{from{stroke-dasharray:.01 var(--C)}to{stroke-dasharray:var(--d) var(--C)}}
+.ico{width:28px;height:28px;border-radius:50%;background:var(--c);color:#fff;display:grid;place-items:center;flex:none}
+.ico svg{width:15px;height:15px}
+.ico.lg2{width:40px;height:40px}.ico.lg2 svg{width:21px;height:21px}
+.legend{margin-top:12px}
+.lg{display:grid;grid-template-columns:28px 1fr auto auto;gap:10px;align-items:center;font-size:14px;padding:8px 0;border-top:1px solid var(--line)}
+.lg:first-child{border-top:0}
+.lg .t{color:var(--mute);min-width:52px;text-align:right}
+.lg .t b{color:var(--ink);font-weight:700}
+.lgh{grid-template-columns:28px 1fr auto auto;font-size:11.5px;color:var(--mute);padding:0 0 4px}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--c)}
+.bar{height:8px;border-radius:4px;background:var(--soft);position:relative;overflow:visible;margin-top:6px}
+.bar i{position:absolute;left:0;top:0;bottom:0;background:var(--c);border-radius:4px;transform-origin:left}
+.anim .bar i{animation:grow .8s cubic-bezier(.22,.8,.2,1) both}
+@keyframes grow{from{transform:scaleX(0)}}
+.bar b{position:absolute;top:-3px;bottom:-3px;width:3px;border-radius:2px;background:var(--ink)}
+.cf{display:grid;gap:10px;margin-top:10px}
+.cfc{border-radius:16px;padding:12px;background:var(--soft)}
+.cfc .btns{display:flex;gap:6px;margin-top:10px}
+.btn{border:0;background:var(--soft);border-radius:12px;padding:9px 12px;font-size:13.5px;font-weight:600}
+.cfc .btn{background:var(--card)}
+.btn.pri{background:var(--acc);color:#fff}
+.cfc .btn.pri{background:var(--acc);color:#fff}
+.btn.dng{color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,var(--card))}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0;scrollbar-width:none}
+.chips.wrap{flex-wrap:wrap}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;display:flex;align-items:center;gap:8px;border:0;background:var(--soft);border-radius:999px;padding:5px 13px 5px 5px;font-size:13.5px;font-weight:600;box-shadow:inset 0 0 0 2px transparent}
+.chip.on{box-shadow:inset 0 0 0 2px var(--c);background:color-mix(in srgb,var(--c) 14%,var(--card))}
+.chip .ico{width:24px;height:24px}.chip .ico svg{width:13px;height:13px}
+.timer{display:flex;align-items:center;gap:12px}
+.clock{font-size:24px;font-weight:800;letter-spacing:-.02em}
+.rec{width:10px;height:10px;border-radius:50%;background:var(--now)}
+.rec{animation:bl 1.4s ease-in-out infinite}
+@keyframes bl{50%{opacity:.25;transform:scale(.8)}}
+.tl{position:relative;height:58vh;min-height:340px;overflow-y:auto;border-radius:24px;background:var(--card);margin-top:14px}
+.tlh{display:grid;grid-template-columns:40px 1fr 1fr;position:sticky;top:0;z-index:6;background:var(--card);font-size:12.5px;font-weight:700;color:var(--mute)}
+.tlh div{padding:11px 10px 8px}
+.grid{position:relative;display:grid;grid-template-columns:40px 1fr 1fr}
+.hrs{position:absolute;inset:0;pointer-events:none}
+.hr{position:absolute;left:0;right:0;border-top:1px solid var(--line)}
+.hr span{position:absolute;left:8px;top:3px;font-size:11px;color:var(--mute)}
+.col{position:relative;touch-action:pan-y;cursor:crosshair}
+.col+.col{border-left:1px solid var(--line)}
+.blk{position:absolute;left:4px;right:4px;border-radius:12px;padding:4px 8px;font-size:12px;line-height:1.2;overflow:hidden;cursor:pointer;text-align:left;border:0;display:block;width:auto}
+.blk .nm{display:flex;align-items:center;gap:5px;font-weight:700}
+.blk .nm svg{width:12px;height:12px;flex:none}
+.blk .tm{opacity:.75;font-size:10.5px;margin-top:1px}
+.blk.p{background:
+  repeating-linear-gradient(90deg,var(--c) 0 7px,transparent 7px 14px) top left / 100% 3px no-repeat,
+  repeating-linear-gradient(90deg,var(--c) 0 7px,transparent 7px 14px) bottom left / 100% 3px no-repeat,
+  repeating-linear-gradient(180deg,var(--c) 0 7px,transparent 7px 14px) top left / 3px 100% no-repeat,
+  repeating-linear-gradient(180deg,var(--c) 0 7px,transparent 7px 14px) top right / 3px 100% no-repeat,
+  color-mix(in srgb,var(--c) 13%,var(--card));color:var(--ink)}
+.blk.p .nm svg{color:var(--c)}
+.blk.a{background:var(--c);color:#fff}
+.blk.sk{opacity:.45}
+.blk.sk .nm span{text-decoration:line-through}
+.blk.live{box-shadow:0 0 0 2px var(--ink)}
+.blk.pop{animation:pop .3s cubic-bezier(.2,.9,.3,1.25)}
+@keyframes pop{from{transform:scale(.88);opacity:0}}
+.now{position:absolute;left:0;right:0;border-top:2px solid var(--now);z-index:4;pointer-events:none}
+.now::before{content:"";position:absolute;left:34px;top:-5px;width:8px;height:8px;border-radius:50%;background:var(--now)}
+.sel{position:absolute;left:4px;right:4px;background:color-mix(in srgb,var(--ink) 14%,transparent);border-radius:12px;pointer-events:none;z-index:3}
+.tabs{position:fixed;left:10px;right:10px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:20;border-radius:26px;background:color-mix(in srgb,var(--card) 90%,transparent);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);box-shadow:0 10px 30px rgba(0,0,0,.16)}
+.tabs div{max-width:520px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);padding:6px}
+.tabs button{border:0;background:none;border-radius:999px;padding:9px 4px 8px;font-size:11px;color:var(--mute);font-weight:700;display:grid;justify-items:center;gap:3px}
+.tabs button svg{width:24px;height:24px;transition:transform .2s cubic-bezier(.2,.9,.3,1.3)}
+.tabs button.on{color:var(--acc);background:color-mix(in srgb,var(--soft) 88%,transparent)}
+.tabs button.on svg{transform:scale(1.08);color:var(--acc)}
+.bd{position:fixed;inset:0;background:rgba(0,0,0,.38);z-index:40;display:flex;align-items:flex-end;justify-content:center}
+.bd.enter{animation:fade .22s ease both}
+@keyframes fade{from{opacity:0}}
+.sheet{width:100%;max-width:520px;background:var(--card);border-radius:28px 28px 0 0;padding:10px 18px calc(20px + env(safe-area-inset-bottom));max-height:92vh;overflow-y:auto}
+.bd.enter .sheet{animation:up .38s cubic-bezier(.2,.9,.25,1) both}
+@keyframes up{from{transform:translateY(60%);opacity:.4}}
+.grab{width:38px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 10px}
+.view.enter{animation:fadeup .38s cubic-bezier(.2,.8,.2,1) both}
+@keyframes fadeup{from{opacity:0;transform:translateY(8px)}}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--soft);border-radius:12px;padding:3px;gap:3px}
+.seg button{border:0;background:none;border-radius:9px;padding:8px;font-size:14px;font-weight:600}
+.seg button.on{background:var(--acc);color:#fff;box-shadow:0 1px 3px rgba(0,0,0,.14)}
+label.f{display:block;font-size:12.5px;color:var(--mute);margin:14px 0 6px}
+input[type=text],input[type=time],input[type=number],textarea{width:100%;font:inherit;color:var(--ink);background:var(--soft);border:0;border-radius:14px;padding:11px 13px}
+textarea{resize:vertical;min-height:64px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.toast{position:fixed;left:50%;bottom:88px;transform:translateX(-50%);background:var(--ink);color:var(--card);padding:10px 18px;border-radius:999px;font-size:13.5px;font-weight:600;z-index:60;max-width:90vw;animation:tpop .3s cubic-bezier(.2,.9,.3,1.25) both}
+@keyframes tpop{from{opacity:0;transform:translate(-50%,10px) scale(.95)}}
+.stat{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px;text-align:center}
+.stat b{display:block;font-size:19px;letter-spacing:-.02em}
+.sw{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
+.sw button{width:30px;height:30px;border-radius:50%;border:3px solid var(--card);background:var(--c);box-shadow:0 0 0 1.5px var(--line);padding:0}
+.sw button.on{box-shadow:0 0 0 2.5px var(--acc)}
+.ip{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-top:8px}
+.ip button{aspect-ratio:1;border:0;border-radius:14px;background:var(--soft);display:grid;place-items:center;padding:0}
+.ip button svg{width:20px;height:20px}
+.ip button.on{background:var(--c);color:#fff}
+.al{display:grid;grid-template-columns:48px 1fr auto;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.al:first-child{border-top:0}
+.al svg.d{width:48px;height:48px}
+.anm{border:0;background:none;text-align:left;font:inherit;color:inherit;padding:0;display:block;min-width:0}
+.scount{display:inline-block;margin-left:8px;font-size:11px;font-weight:800;color:var(--acc);background:color-mix(in srgb,var(--acc) 15%,transparent);border-radius:999px;padding:2px 7px;vertical-align:2px}
+.subs{padding:0 0 6px 60px}
+.subr{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;padding:10px 0;font:inherit;font-size:15px;font-weight:600;color:var(--ink);text-align:left}
+.subr + .subr{border-top:1px solid var(--line)}
+.subr .ico{width:26px;height:26px}
+.subr .ico svg{width:13px;height:13px}
+.subr .sp{flex:1}
+.subr.arch{color:var(--mute)}
+.subr.arch .nm{text-decoration:line-through}
+.sact{width:30px;height:30px;border-radius:50%;border:0;background:var(--soft);display:grid;place-items:center;padding:0;color:var(--mute);flex:none}
+.sact svg{width:14px;height:14px}
+.sact.danger{color:var(--bad)}
+.nsrow{display:flex;gap:8px;align-items:center;margin:8px 0 4px}
+.nsrow input{flex:1;min-width:0;font:inherit;color:var(--ink);background:var(--soft);border:0;border-radius:12px;padding:10px 12px}
+.mcal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:10px}
+.mcal .wd{font-size:11px;color:var(--mute);text-align:center;font-weight:700;padding:2px 0}
+.cell{aspect-ratio:1;border-radius:12px;background:var(--soft);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:0;padding:0;font:inherit;color:inherit}
+.cell:active{transform:scale(.94)}
+.cell.t{box-shadow:inset 0 0 0 2px var(--ink)}
+.cell .dn{font-size:13px;font-weight:600}
+.dots{display:flex;gap:3px;height:6px;align-items:center}
+.dots i{width:6px;height:6px;border-radius:50%;background:var(--c)}
+.dots i.dp{background:transparent;box-shadow:inset 0 0 0 1.5px var(--c)}
+.year{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:10px}
+.mini{background:var(--card);border-radius:16px;padding:10px 8px}
+.mini .mt{font-size:12.5px;font-weight:700;text-align:center;margin-bottom:6px;text-transform:capitalize}
+.mgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.mc{aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border:0;background:none;padding:0;border-radius:7px;font:inherit;color:inherit;font-size:10px;font-weight:600}
+.mc:active{transform:scale(.9)}
+.mc.t{box-shadow:inset 0 0 0 1.5px var(--ink)}
+.mc i{width:4px;height:4px;border-radius:50%;background:var(--c)}
+/* report (Money Flow style) */
+.modes{display:flex;gap:10px;overflow-x:auto;padding:2px 0;scrollbar-width:none}
+.modes::-webkit-scrollbar{display:none}
+.mpill{flex:none;display:flex;align-items:center;gap:8px;border:0;background:var(--card);border-radius:999px;padding:12px 20px;font:inherit;font-size:17px;font-weight:700;color:var(--ink)}
+.mpill svg{width:18px;height:18px}
+.mpill.on{background:var(--acc);color:#fff}
+.qrow-wrap{display:flex;align-items:center;gap:12px;margin-top:12px}
+.qrow{flex:1;display:flex;gap:14px;overflow-x:auto;align-items:center;padding:2px 0;scrollbar-width:none;min-width:0}
+.qrow::-webkit-scrollbar{display:none}
+.qp{flex:none;border:0;background:none;padding:10px 2px 8px;font:inherit;font-size:16.5px;font-weight:600;color:var(--mute);white-space:nowrap;border-bottom:3px solid transparent}
+.qp.on{color:var(--ink);font-weight:800;border-bottom-color:var(--acc)}
+.ppill{flex:none;display:flex;align-items:center;gap:6px;border:0;background:var(--card);border-radius:999px;padding:12px 18px;font:inherit;font-size:16.5px;font-weight:700;color:var(--ink)}
+.ppill svg{width:15px;height:15px}
+.tot{display:flex;align-items:baseline;gap:8px;margin-top:16px;font-size:23px;font-weight:800;letter-spacing:-.02em}
+.tot b{margin-left:auto;color:var(--acc)}
+.dl{font-size:13.5px;font-weight:800;fill:#fff;text-anchor:middle;dominant-baseline:central}
+/* period sheet (disclosure list) */
+.psh-hdr{display:flex;align-items:center;min-height:44px;margin-bottom:2px;position:relative}
+.psh-t{position:absolute;left:0;right:0;text-align:center;font-size:17px;font-weight:800;pointer-events:none}
+.pitem{display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;padding:15px 0;font:inherit;font-size:19px;font-weight:700;color:var(--ink);text-align:left}
+.pitem .chev,.psub .chev{width:15px;height:15px;flex:none}
+.pitem .cico{width:20px;height:20px;flex:none}
+.pitem .nm{flex:1}
+.pitem .sub{display:block;font-size:13.5px;color:var(--mute);font-weight:600;margin-top:1px}
+.pitem.dim{color:var(--mute)}
+.psub{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;padding:11px 0 11px 27px;font:inherit;font-size:16.5px;font-weight:600;color:var(--ink);text-align:left}
+.psub.dim{color:var(--mute)}
+.psub .sp{flex:1}
+.psplit{display:flex;align-items:center;padding-left:27px}
+.psplit .pmain{flex:1;display:flex;align-items:center;gap:10px;border:0;background:none;padding:11px 0;font:inherit;font-size:16.5px;font-weight:600;color:var(--ink);text-align:left;min-width:0}
+.psplit .pmain.dim{color:var(--mute)}
+.psplit .parrow{border:0;background:none;padding:10px 2px 10px 12px;color:var(--mute);display:grid;place-items:center}
+.psplit .parrow svg{width:14px;height:14px}
+.psplit.top{padding-left:0}
+.psplit.top .pmain{font-size:19px;font-weight:700;padding:15px 0}
+.psplit.top .parrow svg{width:16px;height:16px}
+.ok{color:var(--acc);font-weight:800}
+.cell.s{box-shadow:inset 0 0 0 2px var(--good)}
+.goal{width:60px !important;padding:7px 8px !important;text-align:center;border-radius:12px !important}
+.ring{position:relative;width:48px;height:48px}
+.ring .ico{position:absolute;inset:0;margin:auto;width:24px;height:24px}
+.ring .ico svg{width:13px;height:13px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none !important;transition:none !important}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+/* ---------- utils ---------- */
+const PX = 12, D0 = 360, D1 = 1440;
+const pad = n => String(n).padStart(2, '0');
+const fmt = m => `${pad(Math.floor(m / 60) % 24)}:${pad(m % 60)}`;
+const fmtE = m => m >= 1440 ? '24:00' : fmt(m);
+const toMin = s => { const [h, m] = s.split(':').map(Number); return h * 60 + m; };
+const dkey = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const parseKey = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d, 12); };
+const shift = (k, n) => { const d = parseKey(k); d.setDate(d.getDate() + n); return dkey(d); };
+const TODAY = () => dkey(new Date());
+const nowMin = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); };
+const hm = min => { min = Math.round(min); const h = Math.floor(min / 60), m = min % 60; return h ? `${h} h${m ? ' ' + m + ' m' : ''}` : `${m} m`; };
+const ov = (a1, a2, b1, b2) => Math.max(0, Math.min(a2, b2) - Math.max(a1, b1));
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let _id = 1; const uid = () => 'b' + (_id++);
+
+/* ---------- icons (linear, 24x24) ---------- */
+const IC = {
+  work: '<rect x="3" y="7" width="18" height="13" rx="2.5"/><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7M3 13h18"/>',
+  study: '<path d="M4 19.5V5.5A2.5 2.5 0 0 1 6.5 3H20v14H6.5A2.5 2.5 0 0 0 4 19.5zM4 19.5A2.5 2.5 0 0 0 6.5 22H20"/>',
+  sport: '<path d="M6.5 7v10M17.5 7v10M3.5 10v4M20.5 10v4M6.5 12h11"/>',
+  rest: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
+  home: '<path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-6h4v6"/>',
+  food: '<path d="M7 3v7a2 2 0 0 0 2 2v9M11 3v5M7 7h4M17 3c-2.2 2-2.2 6.5 0 8.5V21"/>',
+  road: '<circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h6a3 3 0 0 0 0-6h-4a3 3 0 0 1 0-6h6"/>',
+  coffee: '<path d="M5 8h11v6a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5z"/><path d="M16 9h2a2 2 0 0 1 0 5h-2M8 3v2M12 3v2"/>',
+  music: '<path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>',
+  code: '<path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/>',
+  heart: '<path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/>',
+  cart: '<circle cx="9" cy="20" r="1.5"/><circle cx="17" cy="20" r="1.5"/><path d="M3 4h2l2.5 11h10L20 7H6"/>',
+  star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
+  leaf: '<path d="M5 19c0-9 5-14 15-14 0 10-5 15-14 15"/><path d="M5 19l7-7"/>'
+};
+const icon = (k, extra = '') => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ${extra}>${IC[k] || IC.star}</svg>`;
+const ico = (a, cls = '') => `<span class="ico ${cls}" style="--c:${a.c}">${icon(a.i)}</span>`;
+const TABI = {
+  today: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  calendar: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 9.5h17M8 3.5V7M16 3.5V7"/>',
+  report: '<path d="M12 3v9h9"/><path d="M20.6 15A9 9 0 1 1 9 3.4"/>',
+  settings: '<path d="M4 7h9M17.5 7H20M4 17h4.5M13 17h7"/><circle cx="15" cy="7" r="2.2"/><circle cx="10.5" cy="17" r="2.2"/>'
+};
+const tabIcon = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${TABI[k]}</svg>`;
+const CH = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
+const X = CH('M6 6l12 12M18 6L6 18');
+
+/* ---------- data ---------- */
+const ACT0 = [
+  { id: 'work', n: 'Work', c: '#3B7BF6', i: 'work' }, { id: 'study', n: 'Study', c: '#8B6BE0', i: 'study' },
+  { id: 'sport', n: 'Sport', c: '#FF6B4A', i: 'sport' }, { id: 'rest', n: 'Rest', c: '#30B88A', i: 'rest' },
+  { id: 'home', n: 'Errands', c: '#F2A900', i: 'home' }, { id: 'food', n: 'Meals', c: '#E26FA6', i: 'food' },
+  { id: 'road', n: 'Commute', c: '#8E96A3', i: 'road' }
+].map(a => ({ ...a, subs: [] }));
+const SW = ['#3B7BF6', '#8B6BE0', '#FF6B4A', '#30B88A', '#F2A900', '#E26FA6', '#8E96A3', '#14A9B8', '#9A6A3A', '#D94B6B'];
+const TPL = [
+  ['sport', 420, 450, 'Workout'], ['food', 450, 480, 'Breakfast'], ['road', 480, 540, 'Commute'],
+  ['work', 540, 750, 'Work'], ['food', 750, 810, 'Lunch'], ['work', 810, 1050, 'Work'],
+  ['road', 1050, 1110, 'Commute'], ['home', 1110, 1170, 'Errands'], ['study', 1200, 1290, 'English'],
+  ['rest', 1290, 1380, 'Chill']
+];
+
+const state = {
+  tab: 'today', day: TODAY(), acts: ACT0.map(a => ({ ...a })), blocks: [], timer: null,
+  timerAct: 'work', sheet: null, closing: false, closed: {}, notes: {}, goals: { sport: 3, study: 4 },
+  period: { t: 'week', day: TODAY() }, psheet: false, pyear: null, pmode: 'months', pmonth: null, pweek: null, psec: null, rmode: 'breakdown',
+  custom: { start: shift(TODAY(), -6), end: TODAY() },
+  openAct: null, newSubFor: null, newSubIcon: 'star',
+  newName: '', newColor: SW[7], newIcon: 'star', toast: '', scroll: null,
+  animView: true, animSheet: false, pop: null,
+  calMode: 'month', calY: new Date().getFullYear(), calM: new Date().getMonth()
+};
+
+function seed() {
+  let s = 11; const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+  const snap = v => Math.round(v / 10) * 10;
+  const gen = (day, withActual) => {
+    let prevEnd = 0;
+    for (const [a, s0, e0, n] of TPL) {
+      const plan = { id: uid(), track: 'plan', day, start: s0, end: e0, act: a, name: n };
+      if (withActual) {
+        if (rnd() < 0.13) plan.status = 'skipped';
+        else {
+          let st = snap(s0 + (rnd() * 50 - 15)), en = snap(e0 + (rnd() * 60 - 20));
+          st = Math.max(st, prevEnd); if (en <= st + 10) en = st + 10; if (en > 1440) en = 1440;
+          prevEnd = en; plan.status = 'done';
+          state.blocks.push({ id: uid(), track: 'actual', day, start: st, end: en, act: a, name: n });
+        }
+      }
+      state.blocks.push(plan);
+    }
+  };
+  const today = TODAY();
+  for (let off = -119; off <= 0; off++) gen(shift(today, off), off < 0);
+  const y = parseKey(today).getFullYear();
+  for (let yy = y - 2; yy < y; yy++)
+    for (let i = 0, n = 10 + Math.floor(rnd() * 8); i < n; i++)
+      gen(`${yy}-${pad(1 + Math.floor(rnd() * 12))}-${pad(1 + Math.floor(rnd() * 28))}`, true);
+}
+seed();
+
+const actOf = id => state.acts.find(a => a.id === id) || { id, n: 'Deleted', c: '#8E96A3', i: 'star', subs: [] };
+const subOf = (aid, sid) => (sid && (actOf(aid).subs || []).find(s => s.id === sid)) || null;
+const blockName = b => b.name || (subOf(b.act, b.sub) || {}).n || actOf(b.act).n;
+
+function getBlocks(day, track) {
+  const out = state.blocks.filter(b => b.day === day && b.track === track);
+  if (track === 'actual' && state.timer && state.timer.day === day) out.push(liveBlock());
+  return out.sort((a, b) => a.start - b.start);
+}
+function liveBlock() {
+  const t = state.timer;
+  const start = Math.max(D0, Math.floor(t.startMin / 10) * 10);
+  const end = Math.min(1440, Math.max(start + 10, Math.ceil(nowMin() / 10) * 10));
+  return { id: 'live', track: 'actual', day: t.day, start, end, act: t.act, name: actOf(t.act).n, live: true };
+}
+function place(b) {
+  const out = [];
+  for (const o of state.blocks) {
+    if (o.track !== b.track || o.day !== b.day || o.id === b.id || o.end <= b.start || o.start >= b.end) { out.push(o); continue; }
+    if (o.start < b.start) out.push({ ...o, end: b.start });
+    if (o.end > b.end) out.push({ ...o, id: uid(), start: b.end });
+  }
+  out.push(b); state.blocks = out; state.pop = b.id;
+}
+
+function stats(days) {
+  const P = {}, A = {}; let plan = 0, act = 0, match = 0;
+  for (const d of days) {
+    const ps = getBlocks(d, 'plan'), as = getBlocks(d, 'actual');
+    for (const p of ps) {
+      const dur = p.end - p.start; P[p.act] = (P[p.act] || 0) + dur; plan += dur;
+      for (const a of as) if (a.act === p.act) match += ov(p.start, p.end, a.start, a.end);
+    }
+    for (const a of as) { const dur = a.end - a.start; A[a.act] = (A[a.act] || 0) + dur; act += dur; }
+  }
+  return { P, A, plan, act, match };
+}
+const lastDays = (end, n) => Array.from({ length: n }, (_, i) => shift(end, i - n + 1));
+
+/* ---------- donut charts ---------- */
+function donut(items, center, sub) {
+  const total = items.reduce((s, i) => s + i.v, 0);
+  const r = 42, C = 2 * Math.PI * r; let off = 0, segs = '', k = 0;
+  const track = `<circle cx="60" cy="60" r="${r}" fill="none" stroke="var(--soft)" stroke-width="15"/>`;
+  if (total > 0) for (const it of items) {
+    if (it.v <= 0) continue;
+    const len = it.v / total * C, d = Math.max(len - 2, 0.6);
+    segs += `<circle class="seg-c" style="--d:${d.toFixed(2)};--C:${C.toFixed(2)};--i:${k++}" cx="60" cy="60" r="${r}" fill="none" stroke="${it.c}" stroke-width="15" stroke-linecap="round" stroke-dasharray="${d.toFixed(2)} ${C.toFixed(2)}" stroke-dashoffset="${-off}" transform="rotate(-90 60 60)"><title>${esc(it.l)}: ${hm(it.v)}</title></circle>`;
+    off += len;
+  }
+  return `<svg viewBox="0 0 120 120" role="img" aria-label="${esc(sub)}">${track}${segs}<text x="60" y="${sub ? 61 : 65}" class="dc">${center}</text>${sub ? `<text x="60" y="73" class="ds">${esc(sub)}</text>` : ''}</svg>`;
+}
+const toItems = map => Object.entries(map).map(([id, v]) => ({ l: actOf(id).n, v, c: actOf(id).c })).sort((a, b) => b.v - a.v);
+const pie = (items, center, sub, cap) => `<div class="pie">${donut(items, center, sub)}<div class="cap">${cap}</div></div>`;
+
+function bigDonut(items) {
+  const total = items.reduce((s, i) => s + i.v, 0);
+  const r = 70, C = 2 * Math.PI * r, W = 34;
+  let segs = '', labels = '', off = 0;
+  for (const it of items) {
+    if (it.v <= 0) continue;
+    const f = it.v / total, len = f * C;
+    segs += `<circle cx="100" cy="100" r="${r}" fill="none" stroke="${it.c}" stroke-width="${W}" stroke-dasharray="${Math.max(len - 2, .5).toFixed(2)} ${C.toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}" transform="rotate(-90 100 100)"/>`;
+    if (f >= .07) {
+      const a = 2 * Math.PI * (off + len / 2) / C - Math.PI / 2;
+      const pv = f * 100;
+      labels += `<text x="${(100 + r * Math.cos(a)).toFixed(1)}" y="${(100 + r * Math.sin(a)).toFixed(1)}" class="dl">${pv >= 9.95 ? Math.round(pv) : pv.toFixed(1)}%</text>`;
+    }
+    off += len;
+  }
+  const track = total ? '' : `<circle cx="100" cy="100" r="${r}" fill="none" stroke="var(--soft)" stroke-width="${W}"/>`;
+  return `<svg viewBox="0 0 200 200" style="width:100%;max-width:330px;display:block;margin:0 auto" role="img">${track}${segs}${labels}</svg>`;
+}
+
+/* ---------- screens ---------- */
+const dayTitle = k => new Intl.DateTimeFormat('en', { weekday: 'long' }).format(parseKey(k));
+const dayDate = k => new Intl.DateTimeFormat('en', { day: 'numeric', month: 'long' }).format(parseKey(k));
+
+function timeline(day) {
+  const H = (D1 - D0) / 10 * PX;
+  let hrs = '';
+  for (let h = D0 / 60; h < 24; h++) hrs += `<div class="hr" style="top:${(h * 60 - D0) / 10 * PX}px"><span>${pad(h)}</span></div>`;
+  const col = (track, list) => `<div class="col" data-track="${track}" style="height:${H}px">${list.map(b => {
+    const a = actOf(b.act), sub = subOf(b.act, b.sub), top = (b.start - D0) / 10 * PX, h = (b.end - b.start) / 10 * PX - 2;
+    const cls = `blk ${track === 'plan' ? 'p' : 'a'}${b.status === 'skipped' ? ' sk' : ''}${b.live ? ' live' : ''}${b.id === state.pop ? ' pop' : ''}`;
+    const mark = b.status === 'done' ? ' ✓' : b.status === 'skipped' ? ' ✕' : '';
+    return `<button class="${cls}" data-a="edit" data-id="${b.id}" style="--c:${a.c};top:${top}px;height:${h}px"><div class="nm">${h >= 26 ? icon(sub ? sub.i : a.i) : ''}<span>${esc(blockName(b))}${mark}</span></div>${h > 38 ? `<div class="tm">${fmt(b.start)}–${fmtE(b.end)}</div>` : ''}</button>`;
+  }).join('')}</div>`;
+  let now = '';
+  if (day === TODAY()) { const n = nowMin(); if (n >= D0) now = `<div class="now" style="top:${(n - D0) / 10 * PX}px"></div>`; }
+  return `<div class="tl" id="tl"><div class="tlh"><div></div><div>Plan</div><div>Actual</div></div>
+  <div class="grid" style="height:${H}px"><div class="hrs">${hrs}</div><div></div>${col('plan', getBlocks(day, 'plan'))}${col('actual', getBlocks(day, 'actual'))}${now}</div></div>`;
+}
+
+function legendRows(st) {
+  const ids = [...new Set([...Object.keys(st.P), ...Object.keys(st.A)])]
+    .sort((a, b) => ((st.A[b] || 0) + (st.P[b] || 0)) - ((st.A[a] || 0) + (st.P[a] || 0)));
+  if (!ids.length) return '';
+  return `<div class="legend"><div class="lg lgh"><span></span><span></span><span class="t">plan</span><span class="t">actual</span></div>${ids.map(id => `<div class="lg">${ico(actOf(id))}<span>${esc(actOf(id).n)}</span><span class="t">${st.P[id] ? hm(st.P[id]) : '—'}</span><span class="t"><b>${st.A[id] ? hm(st.A[id]) : '—'}</b></span></div>`).join('')}</div>`;
+}
+
+function planFactRows(st, emptyMsg) {
+  const ids = [...new Set([...Object.keys(st.P), ...Object.keys(st.A)])];
+  const rows = ids.map(id => ({ id, p: st.P[id] || 0, a: st.A[id] || 0 })).sort((x, y) => (y.p + y.a) - (x.p + x.a));
+  if (!rows.length) return `<div class="mute" style="margin-top:6px">${emptyMsg}</div>`;
+  const maxV = Math.max(1, ...rows.map(r => Math.max(r.p, r.a)));
+  return rows.map(r => `
+    <div style="margin-top:12px"><div class="row">${ico(actOf(r.id))}<b>${esc(actOf(r.id).n)}</b><span class="sp"></span><span class="small mute">plan ${hm(r.p)} · <b style="color:var(--ink)">actual ${hm(r.a)}</b></span></div>
+    <div class="bar" style="--c:${actOf(r.id).c}"><i style="width:${r.a / maxV * 100}%"></i><b style="left:calc(${Math.min(99, r.p / maxV * 100)}% - 1px)"></b></div></div>`).join('');
+}
+
+function confirmCards(day) {
+  const n = nowMin();
+  const due = getBlocks(day, 'plan').filter(p => !p.status && (day < TODAY() || (day === TODAY() && p.end <= n)));
+  if (!due.length) return '';
+  const shown = due.slice(-3).reverse();
+  return `<div class="card"><h2>How did the plan go?</h2><div class="cf">${shown.map(p => `
+    <div class="cfc"><div class="row">${ico(actOf(p.act))}<div><b>${esc(blockName(p))}</b><div class="small mute">${fmt(p.start)}–${fmtE(p.end)}</div></div></div>
+    <div class="btns"><button class="btn pri" data-a="aspl" data-id="${p.id}">As planned</button><button class="btn" data-a="adj" data-id="${p.id}">Adjust</button><button class="btn" data-a="skip" data-id="${p.id}">Skip</button></div></div>`).join('')}
+    ${due.length > shown.length ? `<div class="small mute">and ${due.length - shown.length} more</div>` : ''}</div></div>`;
+}
+
+function clockText() {
+  const sec = Math.max(0, Math.floor((Date.now() - state.timer.startTs) / 1000));
+  return `${pad(Math.floor(sec / 3600))}:${pad(Math.floor(sec / 60) % 60)}:${pad(sec % 60)}`;
+}
+function timerCard() {
+  if (state.timer) {
+    const a = actOf(state.timer.act);
+    return `<div class="card tight timer">${ico(a, 'lg2')}<div><div class="small mute">Running · ${esc(a.n)}</div><div class="clock" id="clock">${clockText()}</div></div><span class="sp"></span><button class="btn pri" data-a="tstop">Stop</button></div>`;
+  }
+  return `<div class="card tight"><div class="row" style="margin-bottom:10px"><b>Timer</b><span class="sp"></span><button class="btn pri" data-a="tstart">Start</button></div>
+  <div class="chips">${state.acts.map(a => `<button class="chip${state.timerAct === a.id ? ' on' : ''}" style="--c:${a.c}" data-a="tact" data-id="${a.id}">${ico(a)}${esc(a.n)}</button>`).join('')}</div></div>`;
+}
+
+function todayView() {
+  const d = state.day;
+  return `
+  <div class="top"><div><div class="small mute">${dayDate(d)}</div><h1>${dayTitle(d)}</h1></div><span class="sp"></span>
+    ${d !== TODAY() ? '<button class="ppill" data-a="goto">Today</button>' : ''}
+    <button class="ib" data-a="prev" aria-label="Previous day">${CH('M15 5l-7 7 7 7')}</button>
+    <button class="ib" data-a="next" aria-label="Next day">${CH('M9 5l7 7-7 7')}</button></div>
+  ${timeline(d)}
+  <div class="small mute" style="margin:8px 4px 0;text-align:center">Tap a column or drag to select a time range</div>
+  ${d === TODAY() ? timerCard() : ''}
+  ${confirmCards(d)}
+  <div class="row" style="margin-top:12px"><button class="btn pri" data-a="close" style="flex:1;padding:14px;border-radius:16px">${state.closed[d] ? 'Day closed · summary' : 'Close day'}</button></div>`;
+}
+
+/* ---------- calendar ---------- */
+function calInfo() {
+  const map = {};
+  for (const b of state.blocks) {
+    const o = map[b.day] || (map[b.day] = { pm: 0, am: 0, P: {}, A: {} });
+    const dur = b.end - b.start;
+    if (b.track === 'plan') { o.pm += dur; o.P[b.act] = (o.P[b.act] || 0) + dur; }
+    else { o.am += dur; o.A[b.act] = (o.A[b.act] || 0) + dur; }
+  }
+  return map;
+}
+const domC = M => { let best = null, v = 0; for (const k in M) if (M[k] > v) { v = M[k]; best = k; } return best ? actOf(best).c : null; };
+
+function monthGrid(y, m, info, todayK, selDay, act, pre = '') {
+  const off = (new Date(y, m, 1).getDay() + 6) % 7, dim = new Date(y, m + 1, 0).getDate();
+  let cells = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map(w => `<div class="wd">${w}</div>`).join('') + '<div></div>'.repeat(off);
+  for (let d = 1; d <= dim; d++) {
+    const day = `${y}-${pad(m + 1)}-${pad(d)}`, o = info[day];
+    const pc = o && o.pm ? domC(o.P) : null, ac = o && o.am ? domC(o.A) : null;
+    cells += `<button class="cell${day === todayK ? ' t' : ''}${day === selDay ? ' s' : ''}" data-a="${act}" data-v="${pre}${day}"><span class="dn">${d}</span><span class="dots">${pc ? `<i class="dp" style="--c:${pc}"></i>` : ''}${ac ? `<i style="--c:${ac}"></i>` : ''}</span></button>`;
+  }
+  return `<div class="mcal">${cells}</div>`;
+}
+
+function calendarView() {
+  const info = calInfo(), todayK = TODAY();
+  let body = '';
+  if (state.calMode === 'month') {
+    const y = state.calY, m = state.calM;
+    body = `<div class="card">${monthGrid(y, m, info, todayK, null, 'calday')}
+      <div class="small mute" style="margin-top:10px;text-align:center">Ring — plan, dot — actual, color — top activity</div></div>`;
+  } else {
+    let months = '';
+    for (let m = 0; m < 12; m++) {
+      const off = (new Date(state.calY, m, 1).getDay() + 6) % 7, dim = new Date(state.calY, m + 1, 0).getDate();
+      let cells = '<div></div>'.repeat(off);
+      for (let d = 1; d <= dim; d++) {
+        const day = `${state.calY}-${pad(m + 1)}-${pad(d)}`, o = info[day];
+        const c = o ? (o.am ? domC(o.A) : domC(o.P)) : null;
+        cells += `<button class="mc${day === todayK ? ' t' : ''}" data-a="calday" data-v="${day}">${d}${c ? `<i style="--c:${c}"></i>` : ''}</button>`;
+      }
+      months += `<div class="mini"><div class="mt">${new Intl.DateTimeFormat('en', { month: 'long' }).format(new Date(state.calY, m, 1))}</div><div class="mgrid">${cells}</div></div>`;
+    }
+    body = `<div class="year">${months}</div>`;
+  }
+  const cur = new Date();
+  const isNow = state.calMode === 'month'
+    ? state.calY === cur.getFullYear() && state.calM === cur.getMonth()
+    : state.calY === cur.getFullYear();
+  const title = state.calMode === 'month'
+    ? new Intl.DateTimeFormat('en', { month: 'long', year: 'numeric' }).format(new Date(state.calY, state.calM, 1))
+    : String(state.calY);
+  return `
+  <div class="top"><div><div class="small mute">All days & years</div><h1>Calendar</h1></div></div>
+  <div class="modes" style="margin-top:2px">
+    <button class="mpill${state.calMode === 'month' ? ' on' : ''}" data-a="calmode" data-v="month">${CH('<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 9.5h17M8 3.5V7M16 3.5V7"/>')}Month</button>
+    <button class="mpill${state.calMode === 'year' ? ' on' : ''}" data-a="calmode" data-v="year">${CH('<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M4 10h16M10 4v16M16 10v10"/>')}Year</button>
+  </div>
+  <div class="row" style="margin-top:10px">
+    <button class="ib" data-a="calprev" aria-label="Back">${CH('M15 5l-7 7 7 7')}</button>
+    <button class="ppill" data-a="calnow" style="flex:1;justify-content:center">${title}</button>
+    <button class="ib" data-a="calnext" aria-label="Forward">${CH('M9 5l7 7-7 7')}</button>
+  </div>
+  ${body}
+  ${isNow ? '' : `<div class="row" style="margin-top:12px"><button class="btn pri" data-a="calnow" style="flex:1;padding:14px;border-radius:16px">Current period</button></div>`}`;
+}
+
+function adherence(st) {
+  return [
+    { l: 'On plan', v: st.match, c: 'var(--good)' },
+    { l: 'Missed', v: Math.max(0, st.plan - st.match), c: 'var(--bad)' },
+    { l: 'Unplanned', v: Math.max(0, st.act - st.match), c: 'var(--grey)' }
+  ];
+}
+function ovAct(days, actId) {
+  let m = 0;
+  for (const d of days) {
+    const ps = getBlocks(d, 'plan').filter(p => p.act === actId), as = getBlocks(d, 'actual').filter(a => a.act === actId);
+    for (const p of ps) for (const a of as) m += ov(p.start, p.end, a.start, a.end);
+  }
+  return m;
+}
+
+const daysBetween = (s, e) => { if (e < s) return []; const out = []; for (let d = s; ; d = shift(d, 1)) { out.push(d); if (d === e) break; } return out; };
+const weekStartOf = k => shift(k, -((parseKey(k).getDay() + 6) % 7));
+
+function periodDays() {
+  const p = state.period;
+  if (p.t === 'day') return [p.day];
+  if (p.t === 'week') { const s = weekStartOf(p.day); return daysBetween(s, shift(s, 6)); }
+  if (p.t === 'month') return daysBetween(`${p.y}-${pad(p.m + 1)}-01`, dkey(new Date(p.y, p.m + 1, 0)));
+  if (p.t === 'year') return daysBetween(`${p.y}-01-01`, `${p.y}-12-31`);
+  if (p.t === 'range') return lastDays(TODAY(), p.n);
+  if (p.t === 'custom') return daysBetween(p.start, p.end);
+  const ds = [...new Set(state.blocks.map(b => b.day))].sort();
+  return ds.length ? daysBetween(ds[0], ds[ds.length - 1]) : [];
+}
+const periodIs = p => {
+  const c = state.period;
+  if (p.t !== c.t) return false;
+  if (p.t === 'day' || p.t === 'week') return p.day === c.day;
+  if (p.t === 'month') return p.y === c.y && p.m === c.m;
+  if (p.t === 'year') return p.y === c.y;
+  if (p.t === 'range') return p.n === c.n;
+  if (p.t === 'custom') return p.start === c.start && p.end === c.end;
+  return true;
+};
+
+function reviewView() {
+  const days = periodDays(), st = stats(days);
+  const pct = st.plan ? Math.round(st.match / st.plan * 100) : 0, adh = adherence(st);
+  const ids = [...new Set([...Object.keys(st.P), ...Object.keys(st.A)])];
+  const rows = ids.map(id => ({ id, p: st.P[id] || 0, a: st.A[id] || 0 })).sort((x, y) => (y.p + y.a) - (x.p + x.a));
+  const worst = rows.filter(r => r.p > 0).map(r => ({ ...r, lost: r.p - ovAct(days, r.id) })).sort((x, y) => y.lost - x.lost)[0];
+  const cur = new Date();
+  const wk2 = d => new Intl.DateTimeFormat('en', { day: 'numeric', month: 'short' }).format(parseKey(d));
+  const enc = p => p.t === 'day' ? 'd:' + p.day : p.t === 'week' ? 'w:' + p.day : p.t === 'month' ? 'm:' + p.y + '-' + pad(p.m + 1) : p.t === 'year' ? 'y:' + p.y : 'r' + p.n;
+  const firstYear = state.blocks.length ? +state.blocks.reduce((m, b) => b.day < m ? b.day : m, state.blocks[0].day).slice(0, 4) : cur.getFullYear();
+  const mn = m => new Intl.DateTimeFormat('en', { month: 'long' }).format(new Date(2026, m, 1));
+  const yearChips = () => { const out = []; for (let y = firstYear; y <= cur.getFullYear(); y++) out.push([String(y), { t: 'year', y }]); return out; };
+  const p = state.period;
+  let quick;
+  if (p.t === 'month') quick = Array.from({ length: 12 }, (_, m) => [mn(m), { t: 'month', y: p.y, m }]);
+  else if (p.t === 'year') quick = yearChips();
+  else if (p.t === 'day') {
+    const d = parseKey(p.day), dim = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+    quick = Array.from({ length: dim }, (_, i) => [String(i + 1), { t: 'day', day: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(i + 1)}` }]);
+  } else if (p.t === 'week') {
+    const y = parseKey(p.day).getFullYear();
+    const weeks = [...new Set(Object.keys(calInfo()).filter(dd => dd.startsWith(String(y))).map(weekStartOf))].sort();
+    quick = weeks.length ? weeks.map(ws => [`${wk2(ws)} – ${wk2(shift(ws, 6))}`, { t: 'week', day: ws }]) : [[String(y), { t: 'year', y }]];
+  } else if (p.t === 'range') quick = [7, 14, 30, 90, 365].map(n => [`Last ${n} days`, { t: 'range', n }]);
+  else quick = yearChips();
+  const empty = !st.plan && !st.act;
+  const body = empty
+    ? `<div class="card" style="padding:30px 16px;text-align:center"><div class="mute">No entries in this period yet.</div></div>`
+    : state.rmode === 'breakdown'
+      ? `<div class="card" style="padding-top:22px">${bigDonut(toItems(st.A))}
+          <div class="tot"><span>Σ</span><span>All Logged</span><b>${hm(st.act)}</b></div>
+          <div class="small mute" style="text-align:right;margin-top:2px">planned ${hm(st.plan)} · on plan ${pct}%</div>
+        </div>
+        <div class="card">${planFactRows(st, 'No entries in this period yet.')}
+          <div class="small mute" style="margin-top:12px">Colored bar — actual, black mark — plan.</div></div>`
+      : `<div class="card"><h2>Compare</h2><div class="pies" style="grid-template-columns:140px 1fr;align-items:center;margin-top:6px">
+          ${donut(adh, pct + '%', 'on plan')}
+          <div>${adh.map(i => `<div class="lg" style="grid-template-columns:12px 1fr auto"><span class="dot" style="background:${i.c}"></span><span>${i.l}</span><span class="t"><b>${hm(i.v)}</b></span></div>`).join('')}</div>
+        </div>${worst && worst.lost > 0 ? `<div class="small mute" style="margin-top:10px">Most often off-plan: <b style="color:var(--ink)">${esc(actOf(worst.id).n)}</b>, ${hm(worst.lost)} lost in this period.</div>` : ''}</div>
+        <div class="card">${planFactRows(st, 'No entries in this period yet.')}
+          <div class="small mute" style="margin-top:12px">Colored bar — actual, black mark — plan.</div></div>`;
+  const PI = '<path d="M21 12A9 9 0 1 1 12 3v9z"/><path d="M15.5 3.6A9 9 0 0 1 20.4 8.5H15.5z"/>';
+  const BA = '<path d="M5 20v-8M12 20V5M19 20v-5"/>';
+  return `
+  <div class="modes">
+    <button class="mpill${state.rmode === 'breakdown' ? ' on' : ''}" data-a="rmode" data-v="breakdown">${CH(PI)}Breakdown</button>
+    <button class="mpill${state.rmode === 'compare' ? ' on' : ''}" data-a="rmode" data-v="compare">${CH(BA)}Compare</button>
+  </div>
+  <div class="qrow-wrap">
+    <button class="ppill" data-a="popen">Period ${CH('M9 6l6 6-6 6')}</button>
+    <div class="qrow">${quick.map(([l, p]) => `<button class="qp${periodIs(p) ? ' on' : ''}" data-a="pper" data-v="${enc(p)}">${l}</button>`).join('')}</div>
+  </div>
+  ${body}`;
+}
+
+function actsView() {
+  const week = stats(lastDays(TODAY(), 7));
+  const cur = { c: state.newColor, i: state.newIcon };
+  return `
+  <div class="top"><div><div class="small mute">Activities & goals</div><h1>Settings</h1></div></div>
+  <div class="card" style="padding-top:6px;padding-bottom:6px">${state.acts.map(a => {
+    const done = week.A[a.id] || 0, goal = (state.goals[a.id] || 0) * 60;
+    const items = goal ? [{ l: 'Done', v: Math.min(done, goal), c: a.c }, { l: 'Left', v: Math.max(0, goal - done), c: 'var(--line)' }] : [{ l: a.n, v: done || 0, c: a.c }];
+    const pct = goal ? Math.min(Math.round(done / goal * 100), 999) : null;
+    return `<div class="al"><div class="ring">${donut(items, '', '').replace(/<text[^>]*>.*?<\/text>/g, '').replace('class="seg-c"', 'class="seg-c"')}${ico(a)}</div>
+    <button class="anm" data-a="opact" data-id="${a.id}" aria-label="Open ${esc(a.n)} subcategories"><b>${esc(a.n)}</b>${(a.subs || []).length ? `<span class="scount">${a.subs.filter(s => !s.arch).length}</span>` : ''}<div class="small mute">7 days: ${hm(done)}${goal ? ` of ${hm(goal)} · ${pct}%` : ''}</div></button>
+    <div class="row"><input class="goal" type="number" min="0" max="168" step="0.5" inputmode="decimal" id="goal-${a.id}" value="${state.goals[a.id] || ''}" placeholder="h/wk" aria-label="Weekly goal in hours: ${esc(a.n)}"><button class="ib" style="background:var(--soft);color:var(--acc)" data-a="addsubopen" data-id="${a.id}" aria-label="Add subcategory">${CH('M12 5v14M5 12h14')}</button><button class="ib" style="background:var(--soft)" data-a="delact" data-id="${a.id}" aria-label="Delete">${X}</button></div></div>
+    ${state.openAct === a.id ? `<div class="subs">${(a.subs || []).map(s => `<div class="subr${s.arch ? ' arch' : ''}"><span class="ico" style="--c:${a.c}">${icon(s.i)}</span><span class="nm">${esc(s.n)}</span><span class="sp"></span><button class="sact" data-a="archsub" data-act="${a.id}" data-id="${s.id}" aria-label="${s.arch ? 'Unarchive' : 'Archive'}">${CH(s.arch ? 'M12 19V7M8 10l4-4 4 4M5 21h14' : 'M3 5h18M5 5v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V5M10 11h4')}</button><button class="sact danger" data-a="delsub" data-act="${a.id}" data-id="${s.id}" aria-label="Delete">${X}</button></div>`).join('') || '<div class="small mute" style="padding:6px 0">No subcategories yet — tap + to add one.</div>'}
+      ${state.newSubFor === a.id ? `<div class="nsrow"><button class="ib" style="background:var(--soft)" data-a="sicon" aria-label="Cycle icon">${icon(state.newSubIcon)}</button><input id="ns-name" placeholder="e.g. Meat & Fish" maxlength="24"><button class="btn pri" data-a="addsub">Add</button></div>` : ''}
+    </div>` : ''}`;
+  }).join('')}</div>
+  <div class="card"><h2>New activity</h2>
+    <div class="row" style="margin-top:10px">${ico(cur, 'lg2')}<input type="text" id="na-name" placeholder="e.g. Reading" value="${esc(state.newName)}" maxlength="24"></div>
+    <div class="ip" style="--c:${state.newColor}">${Object.keys(IC).map(k => `<button class="${state.newIcon === k ? 'on' : ''}" data-a="nicon" data-v="${k}" aria-label="Icon ${k}">${icon(k)}</button>`).join('')}</div>
+    <div class="sw">${SW.map(c => `<button style="--c:${c}" class="${state.newColor === c ? 'on' : ''}" data-a="ncolor" data-v="${c}" aria-label="Color ${c}"></button>`).join('')}</div>
+    <div style="margin-top:14px"><button class="btn pri" data-a="addact" style="width:100%;padding:13px;border-radius:14px">Add</button></div></div>`;
+}
+
+function sheetView(anim) {
+  const s = state.sheet, edit = !!s.id;
+  return `<div class="bd${anim ? ' enter' : ''}" data-a="backdrop"><div class="sheet" role="dialog" aria-label="Entry"><div class="grab"></div>
+    <div class="row"><h2 style="font-size:20px">${edit ? 'Edit entry' : 'New entry'}</h2><span class="sp"></span><button class="ib" style="background:var(--soft)" data-a="shclose" aria-label="Close">${X}</button></div>
+    <div class="seg" style="margin-top:12px"><button class="${s.track === 'plan' ? 'on' : ''}" data-a="shtrack" data-v="plan">Plan</button><button class="${s.track === 'actual' ? 'on' : ''}" data-a="shtrack" data-v="actual">Actual</button></div>
+    <label class="f" for="sh-name">Name</label>
+    <input type="text" id="sh-name" value="${esc(s.name)}" placeholder="${esc((subOf(s.act, s.sub) || actOf(s.act)).n)}" maxlength="40">
+    <label class="f">Activity</label>
+    <div class="chips wrap">${state.acts.map(a => `<button class="chip${s.act === a.id ? ' on' : ''}" style="--c:${a.c}" data-a="shact" data-id="${a.id}">${ico(a)}${esc(a.n)}</button>`).join('')}</div>
+    ${(actOf(s.act).subs || []).some(x => !x.arch) ? `<label class="f">Subcategory</label>
+    <div class="chips wrap"><button class="chip${!s.sub ? ' on' : ''}" style="--c:${actOf(s.act).c}" data-a="shsub">${ico({ c: actOf(s.act).c, i: actOf(s.act).i })}None</button>${actOf(s.act).subs.filter(x => !x.arch).map(x => `<button class="chip${s.sub === x.id ? ' on' : ''}" style="--c:${actOf(s.act).c}" data-a="shsub" data-id="${x.id}"><span class="ico" style="--c:${actOf(s.act).c}">${icon(x.i)}</span>${esc(x.n)}</button>`).join('')}</div>` : ''}
+    <div class="two"><div><label class="f" for="sh-start">Start</label><input type="time" id="sh-start" step="600" value="${fmt(s.start)}"></div>
+    <div><label class="f" for="sh-end">End</label><input type="time" id="sh-end" step="600" value="${s.end >= 1440 ? '00:00' : fmt(s.end)}"></div></div>
+    <div class="row" style="margin-top:20px"><button class="btn pri" style="flex:1;padding:14px;border-radius:16px" data-a="shsave">Save</button>${edit ? '<button class="btn dng" style="padding:14px;border-radius:16px" data-a="shdel">Delete</button>' : ''}</div></div></div>`;
+}
+
+function closeView(anim) {
+  const d = state.day, st = stats([d]);
+  const pct = st.plan ? Math.round(st.match / st.plan * 100) : 0;
+  return `<div class="bd${anim ? ' enter' : ''}" data-a="backdrop"><div class="sheet" role="dialog" aria-label="Day summary"><div class="grab"></div>
+    <div class="row"><div><div class="small mute">${dayTitle(d)}, ${dayDate(d)}</div><h2 style="font-size:22px">Day summary</h2></div><span class="sp"></span><button class="ib" style="background:var(--soft)" data-a="clclose" aria-label="Close">${X}</button></div>
+    <div class="pies three" style="margin-top:12px">
+      ${pie(toItems(st.P), hm(st.plan), 'plan', 'plan')}
+      ${pie(toItems(st.A), hm(st.act), 'actual', 'actual')}
+      ${pie(adherence(st), pct + '%', 'on plan', 'matched')}
+    </div>
+    <div class="stat"><div><b>${hm(st.match)}</b><span class="small mute">on plan</span></div><div><b>${hm(Math.max(0, st.plan - st.match))}</b><span class="small mute">missed</span></div><div><b>${hm(Math.max(0, st.act - st.match))}</b><span class="small mute">unplanned</span></div></div>
+    ${legendRows(st)}
+    <label class="f" for="cl-note">One-line note</label>
+    <textarea id="cl-note" maxlength="140" placeholder="What derailed today's plan?">${esc(state.notes[d] || '')}</textarea>
+    <div style="margin-top:16px"><button class="btn pri" style="width:100%;padding:14px;border-radius:16px" data-a="clsave">${state.closed[d] ? 'Save note' : 'Close day'}</button></div></div></div>`;
+}
+
+/* ---------- period sheet ---------- */
+function periodSheet() {
+  const info = calInfo(), todayK = TODAY(), now = new Date();
+  const dayLbl = d => new Intl.DateTimeFormat('en', { weekday: 'short', day: 'numeric', month: 'short' }).format(parseKey(d));
+  const wk = d => new Intl.DateTimeFormat('en', { day: 'numeric', month: 'short' }).format(parseKey(d));
+  const CAL = '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 9.5h17M8 3.5V7M16 3.5V7"/>';
+  const chev = open => `<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${open ? '<path d="M6 9l6 6 6-6"/>' : '<path d="M9 6l6 6-6 6"/>'}</svg>`;
+  const secRow = (key, label, ico) => {
+    const open = state.psec === key;
+    return `<button class="pitem" data-a="psec" data-v="${key}">${ico ? `<svg class="cico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${CAL}</svg>` : chev(open)}<span class="nm">${label}</span></button>`;
+  };
+  const sel = (label, v, on, dim) => `<button class="psub${dim ? ' dim' : ''}" data-a="pper" data-v="${v}"><span class="nm">${label}</span><span class="sp"></span>${on ? '<span class="ok">✓</span>' : ''}</button>`;
+
+  let body = '';
+  if (state.psec === 'cur') {
+    const mStr = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
+    [['Today', 'd:' + todayK, { t: 'day', day: todayK }],
+     ['Yesterday', 'd:' + shift(todayK, -1), { t: 'day', day: shift(todayK, -1) }],
+     ['Tomorrow', 'd:' + shift(todayK, 1), { t: 'day', day: shift(todayK, 1) }],
+     ['This Week', 'w:' + todayK, { t: 'week', day: todayK }],
+     ['Last Week', 'w:' + shift(todayK, -7), { t: 'week', day: shift(todayK, -7) }],
+     ['Next Week', 'w:' + shift(todayK, 7), { t: 'week', day: shift(todayK, 7) }],
+     ['This Month', 'm:' + now.getFullYear() + '-' + pad(now.getMonth() + 1), { t: 'month', y: now.getFullYear(), m: now.getMonth() }],
+     ['Last Month', 'm:' + mStr(new Date(now.getFullYear(), now.getMonth() - 1, 15)), { t: 'month', y: new Date(now.getFullYear(), now.getMonth() - 1, 15).getFullYear(), m: new Date(now.getFullYear(), now.getMonth() - 1, 15).getMonth() }],
+     ['Next Month', 'm:' + mStr(new Date(now.getFullYear(), now.getMonth() + 1, 15)), { t: 'month', y: new Date(now.getFullYear(), now.getMonth() + 1, 15).getFullYear(), m: new Date(now.getFullYear(), now.getMonth() + 1, 15).getMonth() }]
+    ].forEach(([l, v, p]) => { body += sel(l, v, periodIs(p)); });
+  }
+  if (state.psec === 'rec') [7, 14, 30, 90, 365].forEach(n => { body += sel(`Last ${n} days`, 'r' + n, periodIs({ t: 'range', n })); });
+  if (state.psec === 'custom') {
+    body += `<div class="two" style="margin:4px 0 0 27px"><div><label class="f" for="pc-start">From</label><input type="date" id="pc-start" value="${state.custom.start}"></div>
+      <div><label class="f" for="pc-end">To</label><input type="date" id="pc-end" value="${state.custom.end}"></div></div>
+      <div style="margin:12px 0 4px 27px"><button class="btn pri" style="width:100%;padding:12px;border-radius:14px" data-a="pcapply">Apply</button></div>`;
+  }
+
+  const firstDay = state.blocks.length ? state.blocks.reduce((m, b) => b.day < m ? b.day : m, state.blocks[0].day) : todayK;
+  let years = '';
+  for (let y = now.getFullYear(); y >= +firstDay.slice(0, 4); y--) {
+    const has = Object.keys(info).some(d => d.startsWith(String(y)));
+    const open = state.pyear === y;
+    years += `<div class="psplit top"><button class="pmain${has ? '' : ' dim'}" data-a="pper" data-v="y:${y}"><span class="nm">${y}</span><span class="sp"></span>${periodIs({ t: 'year', y }) ? '<span class="ok">✓</span>' : ''}</button><button class="parrow" data-a="pyear" data-v="${y}" aria-label="Open ${y}">${chev(open)}</button></div>`;
+    if (!open) continue;
+    if (state.pmonth && state.pmonth.y === y) {
+      const { y: my, m: mm } = state.pmonth;
+      const dm = Object.keys(info).filter(d => d.startsWith(`${my}-${pad(mm + 1)}`)).sort();
+      years += `<button class="psub" data-a="pmonthback"><span class="nm">‹ Months</span></button>
+        ${dm.length ? dm.map(dd => sel(dayLbl(dd), 'd:' + dd, periodIs({ t: 'day', day: dd }))).join('') : '<div class="small mute" style="padding:6px 0 6px 27px">No entries this month.</div>'}`;
+      continue;
+    }
+    if (state.pweek && state.pweek.startsWith(String(y))) {
+      const ws = state.pweek;
+      const dw = daysBetween(ws, shift(ws, 6)).filter(dd => info[dd]);
+      years += `<button class="psub" data-a="pweekback"><span class="nm">‹ Weeks</span></button>
+        ${dw.length ? dw.map(dd => sel(dayLbl(dd), 'd:' + dd, periodIs({ t: 'day', day: dd }))).join('') : '<div class="small mute" style="padding:6px 0 6px 27px">No entries this week.</div>'}`;
+      continue;
+    }
+    years += `<div class="seg" style="margin:6px 0 2px 27px;width:fit-content">${['months', 'weeks'].map(md => `<button class="${state.pmode === md ? 'on' : ''}" data-a="pmode" data-v="${md}">${md === 'months' ? 'Months' : 'Weeks'}</button>`).join('')}</div>`;
+    if (state.pmode === 'months') {
+      for (let m = 0; m < 12; m++) {
+        const has = Object.keys(info).some(d => d.startsWith(`${y}-${pad(m + 1)}`));
+        const mn = new Intl.DateTimeFormat('en', { month: 'long' }).format(new Date(y, m, 1));
+        years += `<div class="psplit"><button class="pmain${has ? '' : ' dim'}" data-a="pper" data-v="m:${y}-${pad(m + 1)}"><span class="nm">${mn}</span><span class="sp"></span>${periodIs({ t: 'month', y, m }) ? '<span class="ok">✓</span>' : ''}</button><button class="parrow" data-a="pgomonth" data-v="${y}-${pad(m + 1)}" aria-label="Open ${mn}">${chev(false)}</button></div>`;
+      }
+    } else {
+      const weeks = [...new Set(Object.keys(info).filter(d => d.startsWith(String(y))).map(weekStartOf))].sort();
+      years += weeks.length
+        ? weeks.map(ws => `<div class="psplit"><button class="pmain" data-a="pper" data-v="w:${ws}"><span class="nm">${wk(ws)} – ${wk(shift(ws, 6))}</span><span class="sp"></span>${periodIs({ t: 'week', day: ws }) ? '<span class="ok">✓</span>' : ''}</button><button class="parrow" data-a="pgoweek" data-v="${ws}" aria-label="Open week">${chev(false)}</button></div>`).join('')
+        : '<div class="small mute" style="padding:6px 0 6px 27px">No entries this year yet.</div>';
+    }
+  }
+
+  return `<div class="bd enter" data-a="backdrop"><div class="sheet" role="dialog" aria-label="Period"><div class="grab"></div>
+    <div class="psh-hdr"><button class="ib" style="background:var(--soft)" data-a="pclose" aria-label="Close">${X}</button><div class="psh-t">Period</div></div>
+    ${secRow('cur', 'Current Periods')}
+    ${state.psec === 'cur' ? body : ''}
+    ${secRow('rec', 'Recent Days')}
+    ${state.psec === 'rec' ? body : ''}
+    ${secRow('custom', 'Custom', true)}
+    ${state.psec === 'custom' ? body : ''}
+    <button class="pitem" data-a="pper" data-v="all"><svg class="cico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${CAL}</svg><span class="nm">Complete History<span class="sub">All entries from the very first day</span></span></button>
+    ${years}
+  </div></div>`;
+}
+
+/* ---------- render ---------- */
+const app = document.getElementById('app');
+function render() {
+  const tl0 = document.getElementById('tl'); if (tl0) state.scroll = tl0.scrollTop;
+  const av = state.animView, as = state.animSheet;
+  state.animView = false; state.animSheet = false;
+  const view = state.tab === 'today' ? todayView() : state.tab === 'calendar' ? calendarView() : state.tab === 'report' ? reviewView() : actsView();
+  app.className = av ? 'anim' : '';
+  app.innerHTML = `<div class="view${av ? ' enter' : ''}">${view}</div>` +
+    `<nav class="tabs"><div>${[['today', 'Today'], ['calendar', 'Calendar'], ['report', 'Report'], ['settings', 'Settings']].map(([k, t]) => `<button class="${state.tab === k ? 'on' : ''}" data-a="tab" data-v="${k}">${tabIcon(k)}${t}</button>`).join('')}</div></nav>` +
+    (state.sheet ? sheetView(as) : '') + (state.closing ? closeView(as) : '') + (state.psheet ? periodSheet() : '') +
+    (state.toast ? `<div class="toast" role="status">${esc(state.toast)}</div>` : '');
+  state.pop = null;
+  const qs = document.querySelector('.qrow .qp.on');
+  if (qs) {
+    const row = qs.parentElement, rr = row.getBoundingClientRect(), sr = qs.getBoundingClientRect();
+    row.scrollLeft = Math.max(0, row.scrollLeft + (sr.left - rr.left) - (rr.width - sr.width) / 2);
+  }
+  const t = document.getElementById('tl');
+  if (t) {
+    if (state.scroll == null) state.scroll = state.day === TODAY() ? Math.max(0, (nowMin() - D0) / 10 * PX - 200) : (420 - D0) / 10 * PX - 20;
+    t.scrollTop = state.scroll;
+  }
+}
+function toast(m) { state.toast = m; render(); clearTimeout(toast.t); toast.t = setTimeout(() => { state.toast = ''; render(); }, 2200); }
+function openSheet(o) {
+  state.sheet = Object.assign({ id: null, track: 'plan', day: state.day, start: 540, end: 570, name: '', act: state.acts[0].id, sub: null, planId: null }, o);
+  state.animSheet = true; render();
+}
+const view = () => { state.animView = true; state.scroll = null; render(); };
+
+/* ---------- actions ---------- */
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-a]');
+  if (!t) { colClick(e); return; }
+  const a = t.dataset.a, v = t.dataset.v, id = t.dataset.id;
+  if (a === 'backdrop') { if (e.target !== t) return; state.sheet = null; state.closing = false; state.psheet = false; return render(); }
+  switch (a) {
+    case 'tab': if (state.tab === v) return; state.tab = v; return view();
+    case 'calmode': state.calMode = v; return render();
+    case 'calprev': {
+      if (state.calMode === 'month') { state.calM--; if (state.calM < 0) { state.calM = 11; state.calY--; } }
+      else state.calY--;
+      return render();
+    }
+    case 'calnext': {
+      if (state.calMode === 'month') { state.calM++; if (state.calM > 11) { state.calM = 0; state.calY++; } }
+      else state.calY++;
+      return render();
+    }
+    case 'calnow': state.calY = new Date().getFullYear(); state.calM = new Date().getMonth(); return render();
+    case 'calday': state.day = v; state.tab = 'today'; return view();
+    case 'prev': state.day = shift(state.day, -1); return view();
+    case 'next': state.day = shift(state.day, 1); return view();
+    case 'goto': state.day = TODAY(); return view();
+    case 'popen':
+      state.psheet = true; state.animSheet = true;
+      state.pyear = null; state.pmonth = null; state.pweek = null; state.pmode = 'months'; state.psec = null;
+      state.custom = state.period.t === 'custom' ? { ...state.period } : { start: shift(TODAY(), -6), end: TODAY() };
+      return render();
+    case 'pclose': state.psheet = false; return render();
+    case 'rmode': state.rmode = v; return render();
+    case 'psec': state.psec = state.psec === v ? null : v; return render();
+    case 'pyear': {
+      const y = +v;
+      state.pyear = state.pyear === y ? null : y;
+      state.pmonth = null; state.pweek = null; state.pmode = 'months';
+      return render();
+    }
+    case 'pmode': state.pmode = v; return render();
+    case 'pgomonth': { const [y, m] = v.split('-').map(Number); state.pmonth = { y, m: m - 1 }; return render(); }
+    case 'pmonthback': state.pmonth = null; return render();
+    case 'pgoweek': state.pweek = v; return render();
+    case 'pweekback': state.pweek = null; return render();
+    case 'pcapply': {
+      const c = state.custom;
+      if (!c.start || !c.end) return toast('Pick both dates');
+      if (c.end < c.start) return toast('"From" must be before "To"');
+      state.period = { t: 'custom', start: c.start, end: c.end };
+      state.psheet = false;
+      return render();
+    }
+    case 'pper': {
+      if (v.startsWith('d:')) state.period = { t: 'day', day: v.slice(2) };
+      else if (v.startsWith('w:')) state.period = { t: 'week', day: v.slice(2) };
+      else if (v.startsWith('m:')) { const [y, m] = v.slice(2).split('-').map(Number); state.period = { t: 'month', y, m: m - 1 }; }
+      else if (v.startsWith('y:')) state.period = { t: 'year', y: +v.slice(2) };
+      else if (v.startsWith('r')) state.period = { t: 'range', n: +v.slice(1) };
+      else if (v === 'all') state.period = { t: 'all' };
+      state.psheet = false; state.pyear = null; state.pmonth = null; state.pweek = null;
+      return render();
+    }
+    case 'repprev': {
+      const p = state.period;
+      if (p.t === 'day') p.day = shift(p.day, -1);
+      else if (p.t === 'week') p.day = shift(p.day, -7);
+      else if (p.t === 'month') { const d = new Date(p.y, p.m - 1, 15); p.y = d.getFullYear(); p.m = d.getMonth(); }
+      else if (p.t === 'year') p.y--;
+      return render();
+    }
+    case 'repnext': {
+      const p = state.period;
+      if (p.t === 'day') p.day = shift(p.day, 1);
+      else if (p.t === 'week') p.day = shift(p.day, 7);
+      else if (p.t === 'month') { const d = new Date(p.y, p.m + 1, 15); p.y = d.getFullYear(); p.m = d.getMonth(); }
+      else if (p.t === 'year') p.y++;
+      return render();
+    }
+    case 'edit': {
+      if (id === 'live') return toast('Stop the timer to edit this entry');
+      const b = state.blocks.find(x => x.id === id); if (b) openSheet({ ...b }); return;
+    }
+    case 'aspl': {
+      const p = state.blocks.find(x => x.id === id); if (!p) return;
+      p.status = 'done'; place({ id: uid(), track: 'actual', day: p.day, start: p.start, end: p.end, act: p.act, sub: p.sub, name: p.name });
+      return render();
+    }
+    case 'adj': {
+      const p = state.blocks.find(x => x.id === id); if (!p) return;
+      return openSheet({ track: 'actual', day: p.day, start: p.start, end: p.end, act: p.act, sub: p.sub || null, name: p.name, planId: p.id });
+    }
+    case 'skip': { const p = state.blocks.find(x => x.id === id); if (p) p.status = 'skipped'; return render(); }
+    case 'tact': state.timerAct = id; return render();
+    case 'tstart': {
+      const n = new Date(); state.timer = { act: state.timerAct, day: dkey(n), startMin: n.getHours() * 60 + n.getMinutes(), startTs: Date.now() };
+      state.day = state.timer.day; return render();
+    }
+    case 'tstop': {
+      const lb = liveBlock(); state.timer = null;
+      place({ id: uid(), track: 'actual', day: lb.day, start: lb.start, end: lb.end, act: lb.act, name: actOf(lb.act).n });
+      return toast(`Logged: ${hm(lb.end - lb.start)}`);
+    }
+    case 'shclose': state.sheet = null; return render();
+    case 'shtrack': state.sheet.track = v; return render();
+    case 'opact': state.openAct = state.openAct === id ? null : id; state.newSubFor = null; return render();
+    case 'addsubopen': state.openAct = id; state.newSubFor = state.newSubFor === id ? null : id; state.newSubIcon = actOf(id).i; return render();
+    case 'sicon': {
+      const keys = Object.keys(IC);
+      state.newSubIcon = keys[(keys.indexOf(state.newSubIcon) + 1) % keys.length];
+      return render();
+    }
+    case 'addsub': {
+      const el = document.getElementById('ns-name');
+      const n = ((el && el.value) || '').trim();
+      if (!n) return toast('Enter a name');
+      const a = state.acts.find(x => x.id === state.newSubFor);
+      if (!a) return render();
+      a.subs.push({ id: 's' + Date.now(), n, i: state.newSubIcon, arch: false });
+      state.newSubFor = null;
+      return toast('Subcategory added');
+    }
+    case 'archsub': {
+      const s = subOf(t.dataset.act, id);
+      if (s) { s.arch = !s.arch; return toast(s.arch ? `${s.n} archived` : `${s.n} unarchived`); }
+      return render();
+    }
+    case 'delsub': {
+      const a = state.acts.find(x => x.id === t.dataset.act);
+      if (!a) return render();
+      const s = a.subs.find(x => x.id === id);
+      a.subs = a.subs.filter(x => x.id !== id);
+      return toast(s ? `${s.n} deleted` : 'Deleted');
+    }
+    case 'shsub': state.sheet.sub = id || null; return render();
+    case 'shact': state.sheet.act = id; state.sheet.sub = null; return render();
+    case 'shdel': state.blocks = state.blocks.filter(b => b.id !== state.sheet.id); state.sheet = null; return render();
+    case 'shsave': {
+      const s = state.sheet;
+      if (!(s.start >= D0 && s.end > s.start && s.end <= D1)) return toast('Check the time: from 06:00 to 24:00');
+      const old = s.id && state.blocks.find(b => b.id === s.id);
+      place({ id: s.id || uid(), track: s.track, day: s.day, start: s.start, end: s.end, act: s.act, sub: s.sub || undefined, name: (s.name || '').trim(), status: old ? old.status : undefined });
+      if (s.planId) { const p = state.blocks.find(b => b.id === s.planId); if (p) p.status = 'done'; }
+      state.sheet = null; return render();
+    }
+    case 'close': state.closing = true; state.animSheet = true; return render();
+    case 'clclose': state.closing = false; return render();
+    case 'clsave': state.closed[state.day] = true; state.closing = false; return toast('Day closed');
+    case 'ncolor': state.newColor = v; return render();
+    case 'nicon': state.newIcon = v; return render();
+    case 'addact': {
+      const n = (state.newName || '').trim(); if (!n) return toast('Enter a name');
+      state.acts.push({ id: 'a' + Date.now(), n, c: state.newColor, i: state.newIcon }); state.newName = ''; return render();
+    }
+    case 'delact': {
+      if (state.acts.length <= 1) return toast('Add another activity first');
+      const nm = actOf(id).n;
+      state.acts = state.acts.filter(x => x.id !== id);
+      delete state.goals[id];
+      if (state.timerAct === id) state.timerAct = state.acts[0].id;
+      return toast(`${nm} deleted`);
+    }
+  }
+});
+
+document.addEventListener('input', e => {
+  const id = e.target.id;
+  if (id === 'sh-name') state.sheet.name = e.target.value;
+  else if (id === 'cl-note') state.notes[state.day] = e.target.value;
+  else if (id === 'na-name') state.newName = e.target.value;
+});
+document.addEventListener('change', e => {
+  const id = e.target.id, v = e.target.value;
+  if (id === 'sh-start' && v) { state.sheet.start = toMin(v); if (state.sheet.end <= state.sheet.start) state.sheet.end = Math.min(1440, state.sheet.start + 30); render(); }
+  else if (id === 'sh-end' && v) { state.sheet.end = v === '00:00' ? 1440 : toMin(v); }
+  else if (id === 'pc-start') state.custom.start = v;
+  else if (id === 'pc-end') state.custom.end = v;
+  else if (id && id.startsWith('goal-')) { const k = id.slice(5), n = parseFloat(v); if (n > 0) state.goals[k] = n; else delete state.goals[k]; render(); }
+});
+
+/* timeline range selection */
+let drag = null, suppress = false;
+const minAt = (col, y) => {
+  const r = col.getBoundingClientRect();
+  return Math.max(D0, Math.min(D1 - 10, D0 + Math.floor((y - r.top) / PX) * 10));
+};
+function drawSel() {
+  if (!drag) return;
+  let el = drag.col.querySelector('.sel');
+  if (!el) { el = document.createElement('div'); el.className = 'sel'; drag.col.appendChild(el); }
+  el.style.top = (drag.s - D0) / 10 * PX + 'px'; el.style.height = (drag.e - drag.s) / 10 * PX + 'px';
+}
+app.addEventListener('pointerdown', e => {
+  if (e.pointerType === 'touch' || e.button !== 0) return;
+  const col = e.target.closest('.col'); if (!col || e.target.closest('.blk')) return;
+  const m = minAt(col, e.clientY);
+  drag = { col, track: col.dataset.track, a: m, s: m, e: m + 10 };
+  col.setPointerCapture(e.pointerId); drawSel();
+});
+app.addEventListener('pointermove', e => {
+  if (!drag) return;
+  const m = minAt(drag.col, e.clientY);
+  drag.s = Math.min(drag.a, m); drag.e = Math.max(drag.a, m) + 10; drawSel();
+});
+app.addEventListener('pointerup', () => {
+  if (!drag) return;
+  const d = drag; drag = null; suppress = true; setTimeout(() => suppress = false, 0);
+  openSheet({ track: d.track, start: d.s, end: Math.min(d.e, D1), act: d.track === 'actual' ? (state.timerAct || state.acts[0].id) : state.acts[0].id });
+});
+function colClick(e) {
+  if (suppress) return;
+  const col = e.target.closest('.col'); if (!col) return;
+  const m = minAt(col, e.clientY);
+  openSheet({ track: col.dataset.track, start: m, end: Math.min(D1, m + 30) });
+}
+
+/* live timer clock */
+setInterval(() => {
+  if (!state.timer) return;
+  const c = document.getElementById('clock'); if (c) c.textContent = clockText();
+}, 1000);
+setInterval(() => { if (state.timer && !state.sheet && !state.closing) render(); }, 30000);
+
+render();
+</script>
+</body>
+</html>
