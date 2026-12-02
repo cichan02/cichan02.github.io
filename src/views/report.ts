@@ -1,6 +1,6 @@
 import { bigDonut, donut, planFactRows, toItems } from '../charts';
 import { hm, parseKey, pad, shift, TODAY, weekStartOf } from '../dates';
-import { CH } from '../icons';
+import { CH, SVG } from '../icons';
 import { adherence, calInfo, ovAct, periodDays, stats } from '../logic';
 import { actOf, state } from '../state';
 import { esc } from '../util';
@@ -89,8 +89,8 @@ export function reviewView(): string {
         </div>
         <div class="card">${planFactRows(st, 'No entries in this period yet.')}
           <div class="small mute" style="margin-top:12px">Colored bar — actual, black mark — plan.</div></div>`
-      : `<div class="card"><h2>Compare</h2><div class="pies" style="grid-template-columns:140px 1fr;align-items:center;margin-top:6px">
-          ${donut(adh, pct + '%', 'on plan')}
+      : `<div class="card"><h2>Compare</h2><div class="pies" style="grid-template-columns:150px 1fr;align-items:center;margin-top:6px">
+          <div class="pie">${donut(adh, pct + '%', 'on plan')}</div>
           <div>${adh.map(i => `<div class="lg" style="grid-template-columns:12px 1fr auto"><span class="dot" style="background:${i.c}"></span><span>${esc(i.l)}</span><span class="t"><b>${esc(hm(i.v))}</b></span></div>`).join('')}</div>
         </div>${worst && worst.lost > 0 ? `<div class="small mute" style="margin-top:10px">Most often off-plan: <b style="color:var(--ink)">${esc(actOf(worst.id).n)}</b>, ${esc(hm(worst.lost))} lost in this period.</div>` : ''}</div>
         <div class="card">${planFactRows(st, 'No entries in this period yet.')}
@@ -99,8 +99,8 @@ export function reviewView(): string {
   const BA = '<path d="M5 20v-8M12 20V5M19 20v-5"/>';
   return `
   <div class="modes">
-    <button class="mpill${state.rmode === 'breakdown' ? ' on' : ''}" data-a="rmode" data-v="breakdown">${CH(PI)}Breakdown</button>
-    <button class="mpill${state.rmode === 'compare' ? ' on' : ''}" data-a="rmode" data-v="compare">${CH(BA)}Compare</button>
+    <button class="mpill${state.rmode === 'breakdown' ? ' on' : ''}" data-a="rmode" data-v="breakdown">${SVG(PI)}Breakdown</button>
+    <button class="mpill${state.rmode === 'compare' ? ' on' : ''}" data-a="rmode" data-v="compare">${SVG(BA)}Compare</button>
   </div>
   <div class="qrow-wrap">
     <button class="ppill" data-a="popen">Period ${CH('M9 6l6 6-6 6')}</button>

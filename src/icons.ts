@@ -40,5 +40,9 @@ export const tabIcon = (k: string): string =>
 export const CH = (d: string): string =>
   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="${esc(d)}"/></svg>`;
 
+/** Like CH, but takes arbitrary inner SVG markup (several paths, rects…). */
+export const SVG = (inner: string): string =>
+  `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${inner}</svg>`;
+
 export const X = CH('M6 6l12 12M18 6L6 18');
 export { icon };
