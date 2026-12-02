@@ -585,7 +585,7 @@ function reviewView() {
   const rows = ids.map(id => ({ id, p: st.P[id] || 0, a: st.A[id] || 0 })).sort((x, y) => (y.p + y.a) - (x.p + x.a));
   const worst = rows.filter(r => r.p > 0).map(r => ({ ...r, lost: r.p - ovAct(days, r.id) })).sort((x, y) => y.lost - x.lost)[0];
   const cur = new Date();
-  const wk2 = d => new Intl.DateTimeFormat('en', { day: 'numeric', month: 'short' }).format(parseKey(d));
+  const wk2 = d => new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' }).format(parseKey(d));
   const enc = p => p.t === 'day' ? 'd:' + p.day : p.t === 'week' ? 'w:' + p.day : p.t === 'month' ? 'm:' + p.y + '-' + pad(p.m + 1) : p.t === 'year' ? 'y:' + p.y : 'r' + p.n;
   const firstYear = state.blocks.length ? +state.blocks.reduce((m, b) => b.day < m ? b.day : m, state.blocks[0].day).slice(0, 4) : cur.getFullYear();
   const yearChips = () => { const out = []; for (let y = firstYear; y <= cur.getFullYear(); y++) out.push([String(y), { t: 'year', y }]); return out; };
@@ -593,15 +593,9 @@ function reviewView() {
   let quick;
   if (p.t === 'month') quick = Array.from({ length: 12 }, (_, m) => [new Intl.DateTimeFormat('en', { month: 'long' }).format(new Date(p.y, m, 1)), { t: 'month', y: p.y, m }]);
   else if (p.t === 'year') quick = yearChips();
-  else if (p.t === 'day' || p.t === 'week') {
-    const lm = new Date(cur.getFullYear(), cur.getMonth() - 1, 15), nm = new Date(cur.getFullYear(), cur.getMonth() + 1, 15);
-    quick = [
-      ['Yesterday', { t: 'day', day: shift(TODAY(), -1) }], ['Today', { t: 'day', day: TODAY() }], ['Tomorrow', { t: 'day', day: shift(TODAY(), 1) }],
-      ['Last Week', { t: 'week', day: shift(TODAY(), -7) }], ['This Week', { t: 'week', day: TODAY() }], ['Next Week', { t: 'week', day: shift(TODAY(), 7) }],
-      ['Last Month', { t: 'month', y: lm.getFullYear(), m: lm.getMonth() }],
-      ['This Month', { t: 'month', y: cur.getFullYear(), m: cur.getMonth() }],
-      ['Next Month', { t: 'month', y: nm.getFullYear(), m: nm.getMonth() }]
-    ];
+  else if (p.t === 'day') {
+    const d = parseKey(p.day), y = d.getFullYear(), m = d.getMonth(), dim = new Date(y, m + 1, 0).getDate();
+    quick = Array.from({ length: dim }, (_, i) => [new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(y, m, i + 1)), { t: 'day', day: `${y}-${pad(m + 1)}-${pad(i + 1)}` }]);
   } else if (p.t === 'week') {
     const y = parseKey(p.day).getFullYear();
     const weeks = [...new Set(Object.keys(calInfo()).filter(dd => dd.startsWith(String(y))).map(weekStartOf))].sort();
@@ -715,19 +709,6 @@ function periodSheet() {
   const sel = (label, v, on, dim) => `<button class="psub${dim ? ' dim' : ''}" data-a="pper" data-v="${v}"><span class="nm">${label}</span><span class="sp"></span>${on ? '<span class="ok">✓</span>' : ''}</button>`;
 
   let body = '';
-  if (state.psec === 'cur') {
-    const mStr = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
-    [['Yesterday', 'd:' + shift(todayK, -1), { t: 'day', day: shift(todayK, -1) }],
-     ['Today', 'd:' + todayK, { t: 'day', day: todayK }],
-     ['Tomorrow', 'd:' + shift(todayK, 1), { t: 'day', day: shift(todayK, 1) }],
-     ['Last Week', 'w:' + shift(todayK, -7), { t: 'week', day: shift(todayK, -7) }],
-     ['This Week', 'w:' + todayK, { t: 'week', day: todayK }],
-     ['Next Week', 'w:' + shift(todayK, 7), { t: 'week', day: shift(todayK, 7) }],
-     ['Last Month', 'm:' + mStr(new Date(now.getFullYear(), now.getMonth() - 1, 15)), { t: 'month', y: new Date(now.getFullYear(), now.getMonth() - 1, 15).getFullYear(), m: new Date(now.getFullYear(), now.getMonth() - 1, 15).getMonth() }],
-     ['This Month', 'm:' + now.getFullYear() + '-' + pad(now.getMonth() + 1), { t: 'month', y: now.getFullYear(), m: now.getMonth() }],
-     ['Next Month', 'm:' + mStr(new Date(now.getFullYear(), now.getMonth() + 1, 15)), { t: 'month', y: new Date(now.getFullYear(), now.getMonth() + 1, 15).getFullYear(), m: new Date(now.getFullYear(), now.getMonth() + 1, 15).getMonth() }]
-    ].forEach(([l, v, p]) => { body += sel(l, v, periodIs(p)); });
-  }
   if (state.psec === 'rec') [7, 14, 30, 90, 365].forEach(n => { body += sel(`Last ${n} days`, 'r' + n, periodIs({ t: 'range', n })); });
   if (state.psec === 'custom') {
     body += `<div class="two" style="margin:4px 0 0 27px"><div><label class="f" for="pc-start">From</label><input type="date" id="pc-start" value="${state.custom.start}"></div>
@@ -773,8 +754,6 @@ function periodSheet() {
 
   return `<div class="bd enter" data-a="backdrop"><div class="sheet" role="dialog" aria-label="Period"><div class="grab"></div>
     <div class="psh-hdr"><button class="ib" style="background:var(--soft)" data-a="pclose" aria-label="Close">${X}</button><div class="psh-t">Period</div></div>
-    ${secRow('cur', 'Current Periods')}
-    ${state.psec === 'cur' ? body : ''}
     ${secRow('rec', 'Recent Days')}
     ${state.psec === 'rec' ? body : ''}
     ${secRow('custom', 'Custom', true)}
