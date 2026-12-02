@@ -5,13 +5,6 @@ import { getBlocks } from '../logic';
 import { actOf, blockName, subOf, state } from '../state';
 import { esc } from '../util';
 
-/** "00:01:23" from the running timer. */
-export function clockText(): string {
-  const t = state.timer;
-  const sec = Math.max(0, Math.floor((Date.now() - (t?.startTs ?? Date.now())) / 1000));
-  return `${pad(Math.floor(sec / 3600))}:${pad(Math.floor(sec / 60) % 60)}:${pad(sec % 60)}`;
-}
-
 function timeline(day: string): string {
   const H = ((D1 - D0) / 10) * PX;
   let hrs = '';
@@ -30,16 +23,30 @@ function timeline(day: string): string {
     if (n >= D0) now = `<div class="now" style="top:${((n - D0) / 10) * PX}px"></div>`;
   }
   return `<div class="tl" id="tl"><div class="tlh"><div></div><div>Plan</div><div>Actual</div></div>
-  <div class="grid" style="height:${H}px"><div class="hrs">${hrs}</div><div></div>${col('plan', getBlocks(state.blocks, day, 'plan', state.timer))}${col('actual', getBlocks(state.blocks, day, 'actual', state.timer))}${now}</div></div>`;
+  <div class="grid" style="height:${H}px"><div class="hrs">${hrs}</div><div></div>${col('plan', getBlocks(state.blocks, day, 'plan', state.timers))}${col('actual', getBlocks(state.blocks, day, 'actual', state.timers))}${now}</div></div>`;
 }
 
-function timerCard(): string {
-  if (state.timer) {
-    const a = actOf(state.timer.act);
-    return `<div class="card tight timer">${ico(a, 'lg2')}<div><div class="small mute">Running · ${esc(a.n)}</div><div class="clock" id="clock">${clockText()}</div></div><span class="sp"></span><button class="btn pri" data-a="tstop">Stop</button></div>`;
-  }
-  return `<div class="card tight"><div class="row" style="margin-bottom:10px"><b>Timer</b><span class="sp"></span><button class="btn pri" data-a="tstart">Start</button></div>
-  <div class="chips">${state.acts.map(a => `<button class="chip${state.timerAct === a.id ? ' on' : ''}" style="--c:${a.c}" data-a="tact" data-id="${a.id}">${ico(a)}${esc(a.n)}</button>`).join('')}</div></div>`;
+/** "MM:SS" (or "H:MM:SS") left on the pomodoro countdown. */
+export function pomClockText(): string {
+  const p = state.pomodoro;
+  const left = Math.max(0, (p ? p.endTs : 0) - Date.now());
+  const s = Math.ceil(left / 1000);
+  return `${Math.floor(s / 3600) ? `${Math.floor(s / 3600)}:${pad(Math.floor(s / 60) % 60)}` : pad(Math.floor(s / 60))}:${pad(s % 60)}`;
+}
+
+/** Per-activity recording chips + pomodoro countdown (countdown, not stopwatch). */
+export function recordCard(): string {
+  const p = state.pomodoro;
+  const chips = state.acts.map(a => {
+    const rec = state.timers[a.id];
+    const on = !!rec;
+    return `<button class="chip${on ? ' on' : ''}" style="--c:${a.c}" data-a="toggletimer" data-id="${a.id}" aria-label="${on ? 'Stop recording' : 'Record'} ${esc(a.n)}">${ico(a)}${esc(a.n)}${on ? '<span class="rec"></span>' : ''}</button>`;
+  }).join('');
+  const pom = p
+    ? `<div class="row" style="margin-top:12px"><div><div class="small mute">${p.mode === 'focus' ? 'Focus' : 'Break'} · ${esc(actOf(p.act).n)}</div><div class="clock" id="pomclock">${pomClockText()}</div></div><span class="sp"></span><button class="btn dng" data-a="pomstop">Stop</button></div>`
+    : `<div class="row" style="margin-top:12px"><div class="seg" style="flex:1">${[25, 5, 15].map(m => `<button class="${state.pomDur === m ? 'on' : ''}" data-a="pomdur" data-v="${m}">${m === 25 ? 'Focus' : m === 5 ? 'Break' : 'Long'} ${m}</button>`).join('')}</div><button class="btn pri" data-a="pomstart">Start</button></div>`;
+  return `<div class="card tight"><div class="row" style="margin-bottom:10px"><b>Record</b><span class="sp"></span><span class="small mute">tap activity to start / stop</span></div>
+  <div class="chips">${chips}</div>${pom}</div>`;
 }
 
 function recPlannedCard(): string {
@@ -52,7 +59,7 @@ function recPlannedCard(): string {
 
 function confirmCards(day: string): string {
   const n = nowMin();
-  const due = getBlocks(state.blocks, day, 'plan', null)
+  const due = getBlocks(state.blocks, day, 'plan', state.timers)
     .filter(p => !p.status && (day < TODAY() || (day === TODAY() && p.end <= n)));
   if (!due.length) return '';
   const shown = due.slice(-3).reverse();
@@ -71,7 +78,7 @@ export function todayView(): string {
     <button class="ib" data-a="next" aria-label="Next day">${CH('M9 5l7 7-7 7')}</button></div>
   ${timeline(d)}
   <div class="small mute" style="margin:8px 4px 0;text-align:center">Tap a column or drag to select a time range</div>
-  ${d === TODAY() ? timerCard() : ''}
+  ${d === TODAY() ? recordCard() : ''}
   ${recPlannedCard()}
   ${confirmCards(d)}
   <div class="row" style="margin-top:12px"><button class="btn pri" data-a="close" style="flex:1;padding:14px;border-radius:16px">${state.closed[d] ? 'Day closed · summary' : 'Close day'}</button></div>`;

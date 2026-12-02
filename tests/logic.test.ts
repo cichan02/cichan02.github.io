@@ -90,7 +90,7 @@ describe('stats()', () => {
       ACTUAL('a2', 600, 660, 'other'),    // unplanned
       ACTUAL('a3', 720, 720, 'study')     // zero length, ignored by overlap
     ];
-    const st = stats(blocks, null, ['2026-01-05']);
+    const st = stats(blocks, {}, ['2026-01-05']);
     expect(st.P['work']).toBe(120);
     expect(st.P['study']).toBe(60);
     expect(st.A['work']).toBe(60);
@@ -105,7 +105,7 @@ describe('stats()', () => {
       PLAN('p1', 480, 600, 'work'),
       ACTUAL('a1', 480, 600, 'study')
     ];
-    const st = stats(blocks, null, ['2026-01-05']);
+    const st = stats(blocks, {}, ['2026-01-05']);
     expect(st.match).toBe(0);
     expect(st.plan).toBe(120);
     expect(st.act).toBe(120);
@@ -122,11 +122,19 @@ describe('liveBlock() and getBlocks()', () => {
     expect(lb.live).toBe(true);
   });
 
-  it('live block is only included in the actual track of its day', () => {
-    const blocks: Block[] = [];
-    expect(getBlocks(blocks, '2026-01-05', 'plan', timer)).toHaveLength(0);
-    expect(getBlocks(blocks, '2026-01-05', 'actual', timer)).toHaveLength(1);
-    expect(getBlocks(blocks, '2026-01-06', 'actual', timer)).toHaveLength(0);
+  it('live blocks are only included in the actual track of their day', () => {
+    const timers = { work: timer };
+    expect(getBlocks([], '2026-01-05', 'plan', timers)).toHaveLength(0);
+    expect(getBlocks([], '2026-01-05', 'actual', timers)).toHaveLength(1);
+    expect(getBlocks([], '2026-01-06', 'actual', timers)).toHaveLength(0);
+  });
+
+  it('parallel recordings each produce their own live block', () => {
+    const timers = {
+      work: { act: 'work', day: '2026-01-05', startMin: 615, startTs: Date.now() },
+      study: { act: 'study', day: '2026-01-05', startMin: 620, startTs: Date.now() }
+    };
+    expect(getBlocks([], '2026-01-05', 'actual', timers)).toHaveLength(2);
   });
 });
 

@@ -30,8 +30,8 @@ const data = (over: Partial<AppData> = {}): AppData => ({
   notes: { '2026-01-05': 'ok' },
   closed: { '2026-01-05': true },
   goals: { work: 3 },
-  timer: null,
-  timerAct: 'work',
+  timers: {},
+  pomodoro: null,
   period: { t: 'week', day: '2026-01-05' },
   rmode: 'breakdown',
   ...over
@@ -164,16 +164,58 @@ describe('backups', () => {
 
 describe('debounced save', () => {
   it('flushSave writes immediately', () => {
-    flushSave(data({ timerAct: 'study' }));
-    expect(loadData().data?.timerAct).toBe('study');
+    flushSave(data({ rmode: 'compare' }));
+    expect(loadData().data?.rmode).toBe('compare');
   });
 
   it('scheduleSave writes after the debounce window', () => {
     viUseTimers(() => {
-      scheduleSave(data({ timerAct: 'sport' }));
-      expect(loadData().data?.timerAct).not.toBe('sport');
+      scheduleSave(data({ rmode: 'compare' }));
+      expect(loadData().data?.rmode).not.toBe('compare');
       viAdvance(1000);
-      expect(loadData().data?.timerAct).toBe('sport');
+      expect(loadData().data?.rmode).toBe('compare');
     });
+  });
+});
+
+describe('per-activity timers', () => {
+  it('saves and restores parallel recordings', () => {
+    const timers = {
+      work: { act: 'work', day: '2026-01-05', startMin: 600, startTs: 1 },
+      study: { act: 'study', day: '2026-01-05', startMin: 610, startTs: 2 }
+    };
+    saveData(data({ timers }));
+    const res = loadData();
+    expect(res.data?.timers).toEqual(timers);
+  });
+
+  it('migrates the legacy single timer into timers', () => {
+    localStorage.setItem(LEGACY_KEY, JSON.stringify({
+      acts: data().acts,
+      blocks: [],
+      notes: {},
+      closed: {},
+      goals: {},
+      timer: { act: 'work', day: '2026-01-05', startMin: 600, startTs: 1 },
+      timerAct: 'work'
+    }));
+    const res = loadData();
+    expect(res.error).toBeNull();
+    expect(res.data?.timers).toEqual({ work: { act: 'work', day: '2026-01-05', startMin: 600, startTs: 1 } });
+  });
+
+  it('round-trips a running pomodoro', () => {
+    const pomodoro = { act: 'work', day: '2026-01-05', mode: 'focus' as const, durationMin: 25, endTs: 123 };
+    saveData(data({ pomodoro }));
+    expect(loadData().data?.pomodoro).toEqual(pomodoro);
+  });
+
+  it('rejects malformed pomodoro without touching storage', () => {
+    localStorage.setItem(SKEY, JSON.stringify(data({ pomodoro: { act: 'x' } as unknown as AppData['pomodoro'] })));
+    const before = localStorage.getItem(SKEY);
+    const res = loadData();
+    expect(res.data).toBeNull();
+    expect(res.error).toMatch(/pomodoro/);
+    expect(localStorage.getItem(SKEY)).toBe(before);
   });
 });

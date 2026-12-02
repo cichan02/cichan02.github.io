@@ -38,6 +38,15 @@ export interface Timer {
   startTs: number;
 }
 
+/** Pomodoro countdown attached to one activity's recording. */
+export interface Pomodoro {
+  act: string;
+  day: string;
+  mode: 'focus' | 'break';
+  durationMin: number;
+  endTs: number;
+}
+
 export type RMode = 'breakdown' | 'compare';
 
 export type Period =
@@ -89,8 +98,10 @@ export interface AppData {
   notes: NoteMap;
   closed: Record<string, boolean>;
   goals: GoalMap;
-  timer: Timer | null;
-  timerAct: string;
+  /** Per-activity stopwatch recordings, keyed by activity id. */
+  timers: Record<string, Timer>;
+  /** Running pomodoro countdown, if any. */
+  pomodoro: Pomodoro | null;
   /** Last period chosen in the Report tab (memorized across reloads). */
   period: Period;
   /** Last Report tab mode: breakdown or compare. */
@@ -109,6 +120,10 @@ export interface State extends Omit<AppData, 'schemaVersion'> {
   day: string;
   /** Activity selected for the "Record as planned" quick action. */
   recPlannedAct: string;
+  /** Pomodoro segment duration (minutes). */
+  pomDur: number;
+  /** Activity the pomodoro countdown targets. */
+  pomAct: string;
   sheet: SheetEntry | null;
   closing: boolean;
   period: Period;

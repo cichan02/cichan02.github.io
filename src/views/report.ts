@@ -32,13 +32,13 @@ export const periodIs = (p: Period): boolean => {
 
 export function reviewView(): string {
   const days = periodDays(state.blocks, state.period);
-  const st = stats(state.blocks, state.timer, days);
+  const st = stats(state.blocks, state.timers, days);
   const pct = st.plan ? Math.round((st.match / st.plan) * 100) : 0;
   const adh = adherence(st);
   const ids = [...new Set([...Object.keys(st.P), ...Object.keys(st.A)])];
   const rows = ids.map(id => ({ id, p: st.P[id] ?? 0, a: st.A[id] ?? 0 })).sort((x, y) => (y.p + y.a) - (x.p + x.a));
   const worst = rows.filter(r => r.p > 0)
-    .map(r => ({ ...r, lost: r.p - ovAct(state.blocks, state.timer, days, r.id) }))
+    .map(r => ({ ...r, lost: r.p - ovAct(state.blocks, state.timers, days, r.id) }))
     .sort((x, y) => y.lost - x.lost)[0];
   const cur = new Date();
   const wk2 = (d: string): string =>

@@ -1,4 +1,4 @@
-import type { Activity, AppData, BackupFile, Block, Period, State, SubActivity, Timer, Track } from './types';
+import type { Activity, AppData, BackupFile, Block, Period, Pomodoro, State, SubActivity, Timer, Track } from './types';
 import { TODAY } from './dates';
 
 export const SKEY = 'doubleDay_v2';
@@ -58,13 +58,41 @@ function validateBlock(raw: unknown): Block {
   return b;
 }
 
-function validateTimer(raw: unknown): Timer | null {
-  if (raw === null || raw === undefined) return null;
+function validateTimer(raw: unknown): Timer {
   if (!isObj(raw) || typeof raw.act !== 'string' || !isDay(raw.day) ||
       typeof raw.startMin !== 'number' || typeof raw.startTs !== 'number') {
     throw new DataError('Timer: invalid shape');
   }
   return { act: raw.act, day: raw.day, startMin: raw.startMin, startTs: raw.startTs };
+}
+
+/** Parallel recordings keyed by activity id; legacy single `timer` migrates in. */
+function validateTimers(rawTimers: unknown, legacyTimer: unknown): Record<string, Timer> {
+  const out: Record<string, Timer> = {};
+  if (rawTimers !== undefined && rawTimers !== null) {
+    if (!isObj(rawTimers)) throw new DataError('timers: expected an object');
+    for (const k in rawTimers) {
+      const t = validateTimer(rawTimers[k]);
+      out[t.act] = t;
+    }
+  } else if (legacyTimer) {
+    const t = validateTimer(legacyTimer);
+    out[t.act] = t;
+  }
+  return out;
+}
+
+function validatePomodoro(raw: unknown): Pomodoro | null {
+  if (raw === null || raw === undefined) return null;
+  if (!isObj(raw) || typeof raw.act !== 'string' || !isDay(raw.day) ||
+      (raw.mode !== 'focus' && raw.mode !== 'break') ||
+      typeof raw.durationMin !== 'number' || typeof raw.endTs !== 'number') {
+    throw new DataError('pomodoro: invalid shape');
+  }
+  return {
+    act: raw.act, day: raw.day, mode: raw.mode,
+    durationMin: raw.durationMin, endTs: raw.endTs
+  };
 }
 
 /** Memorized Report period; absent in legacy payloads → weekly default. */
@@ -142,8 +170,8 @@ export function validate(raw: unknown): AppData {
     notes,
     closed,
     goals,
-    timer: validateTimer(raw.timer),
-    timerAct: typeof raw.timerAct === 'string' ? raw.timerAct : (acts[0]?.id ?? 'work'),
+    timers: validateTimers(raw.timers, raw.timer),
+    pomodoro: validatePomodoro(raw.pomodoro),
     period: validatePeriod(raw.period),
     rmode: raw.rmode === 'compare' ? 'compare' : 'breakdown'
   };
@@ -212,8 +240,8 @@ export function collect(state: State): AppData {
     notes: state.notes,
     closed: state.closed,
     goals: state.goals,
-    timer: state.timer,
-    timerAct: state.timerAct,
+    timers: state.timers,
+    pomodoro: state.pomodoro,
     period: state.period,
     rmode: state.rmode
   };

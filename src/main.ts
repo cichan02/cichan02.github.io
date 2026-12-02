@@ -1,10 +1,10 @@
 import { registerSW } from 'virtual:pwa-register';
-import { initActions } from './actions';
+import { initActions, finalizePomodoro } from './actions';
 import { TODAY } from './dates';
+import type { Timer } from './types';
 import { state } from './state';
 import { collect, flushSave, loadData } from './storage';
 import { render, showUpdateBanner } from './ui';
-import { clockText } from './views/today';
 
 /* Load once, after everything is declared — the original bug's root cause
    (load() called before SKEY was initialized) cannot happen in modules. */
@@ -18,9 +18,15 @@ if (res.error) {
   state.notes = d.notes;
   state.closed = d.closed;
   state.goals = d.goals;
-  // A timer from another day is stale; drop it instead of resuming.
-  state.timer = d.timer && d.timer.day === TODAY() ? d.timer : null;
-  if (d.timerAct && d.acts.some(a => a.id === d.timerAct)) state.timerAct = d.timerAct;
+  // A recording from another day is stale; drop it instead of resuming.
+  const timers: Record<string, Timer> = {};
+  for (const k in d.timers) {
+    const t = d.timers[k];
+    if (t && t.day === TODAY()) timers[t.act] = t;
+  }
+  state.timers = timers;
+  // An expired or stale pomodoro is dropped; its recording keeps running.
+  state.pomodoro = d.pomodoro && d.pomodoro.day === TODAY() && d.pomodoro.endTs > Date.now() ? d.pomodoro : null;
   // Memorized Report tab selection.
   state.period = d.period;
   state.rmode = d.rmode;
@@ -36,14 +42,19 @@ addEventListener('pagehide', persist);
 addEventListener('beforeunload', persist);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') persist(); });
 
-/* Live timer clock (no full re-render) and periodic timeline refresh. */
+/* Pomodoro countdown (text-only tick) and completion check. */
 setInterval(() => {
-  if (!state.timer) return;
-  const c = document.getElementById('clock');
-  if (c) c.textContent = clockText();
+  const p = state.pomodoro;
+  if (!p) return;
+  if (Date.now() >= p.endTs) { finalizePomodoro(); return; }
+  const c = document.getElementById('pomclock');
+  if (c) {
+    const s = Math.ceil((p.endTs - Date.now()) / 1000);
+    c.textContent = `${Math.floor(s / 3600) ? `${Math.floor(s / 3600)}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}` : String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+  }
 }, 1000);
 setInterval(() => {
-  if (state.timer && !state.sheet && !state.closing) render();
+  if ((Object.keys(state.timers).length > 0 || state.pomodoro) && !state.sheet && !state.closing) render();
 }, 30000);
 
 initActions(document.getElementById('app') ?? document.body);

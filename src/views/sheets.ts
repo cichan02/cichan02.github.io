@@ -36,7 +36,7 @@ export function sheetView(anim: boolean): string {
 /** Day summary ("Close day") sheet. */
 export function closeView(anim: boolean): string {
   const d = state.day;
-  const st = stats(state.blocks, state.timer, [d]);
+  const st = stats(state.blocks, state.timers, [d]);
   const pct = st.plan ? Math.round((st.match / st.plan) * 100) : 0;
   return `<div class="bd${anim ? ' enter' : ''}" data-a="backdrop"><div class="sheet" role="dialog" aria-label="Day summary"><div class="grab"></div>
     <div class="row"><div><div class="small mute">${dayTitle(d)}, ${dayDate(d)}</div><h2 style="font-size:22px">Day summary</h2></div><span class="sp"></span><button class="ib" style="background:var(--soft)" data-a="clclose" aria-label="Close">${X}</button></div>

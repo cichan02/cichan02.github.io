@@ -7,6 +7,8 @@ import { collect, flushSave, makeBackup, parseBackup, saveData, DataError } from
 import { openSheet, render, switchView, toast } from './ui';
 import { ACT0 } from './constants';
 
+import type { Block } from './types';
+
 /** Every value a [data-a] element can carry. */
 type Action =
   | 'backdrop' | 'tab'
@@ -16,7 +18,7 @@ type Action =
   | 'pgomonth' | 'pmonthback' | 'pgoweek' | 'pweekback' | 'pcapply' | 'pper'
   | 'repprev' | 'repnext'
   | 'edit' | 'aspl' | 'adj' | 'skip'
-  | 'tact' | 'tstart' | 'tstop' | 'recact' | 'recplan'
+  | 'toggletimer' | 'pomdur' | 'pomstart' | 'pomstop' | 'recact' | 'recplan'
   | 'shclose' | 'shtrack' | 'shact' | 'shsub' | 'shdel' | 'shsave'
   | 'close' | 'clclose' | 'clsave'
   | 'expdata' | 'resetall'
@@ -44,6 +46,38 @@ const ym = (v: string | null): { y: number; m: number } => {
   const [y, m] = (v ?? '').split('-').map(Number);
   return { y: y ?? 1970, m: (m ?? 1) - 1 };
 };
+
+/** Per-activity recording helpers (declared before the action table). */
+
+/** Start a stopwatch recording for one activity (parallel-safe). */
+export function startRecording(actId: string): void {
+  if (!actId || state.timers[actId]) return;
+  const n = new Date();
+  state.timers = { ...state.timers, [actId]: { act: actId, day: dkey(n), startMin: n.getHours() * 60 + n.getMinutes(), startTs: Date.now() } };
+}
+
+/** Stop one recording and log it as an actual block; null if none. */
+export function stopRecording(actId: string): Block | null {
+  const t = state.timers[actId];
+  if (!t) return null;
+  const timers = { ...state.timers };
+  delete timers[actId];
+  state.timers = timers;
+  const lb = liveBlock(t, nowMin());
+  const b = mkBlock({ track: 'actual', day: lb.day, start: lb.start, end: lb.end, act: actId }, { name: actOf(actId).n });
+  state.blocks = place(state.blocks, b);
+  return b;
+}
+
+/** Pomodoro countdown finished: log the focused time and clear the timer. */
+export function finalizePomodoro(): void {
+  const p = state.pomodoro;
+  if (!p) return;
+  state.pomodoro = null;
+  const b = stopRecording(p.act);
+  const msg = p.mode === 'focus' ? 'Focus done' : 'Break done';
+  toast(b ? `${msg} · ${hm(b.end - b.start)} recorded` : msg);
+}
 
 /**
  * Exhaustive handler table: the compiler flags any Action without an entry.
@@ -181,7 +215,6 @@ const ACTIONS: Record<Action, Handler> = {
     if (p) p.status = 'skipped';
     render();
   },
-  tact: ({ id }) => { if (id) { state.timerAct = id; render(); } },
   recact: ({ id }) => { if (id) { state.recPlannedAct = id; render(); } },
   recplan: () => {
     const res = recordAsPlanned(state.blocks, state.day, state.recPlannedAct);
@@ -191,20 +224,41 @@ const ACTIONS: Record<Action, Handler> = {
     toast(`Recorded ${hm(res.minutes)} as planned`);
     render();
   },
-  tstart: () => {
-    const n = new Date();
-    state.timer = { act: state.timerAct, day: dkey(n), startMin: n.getHours() * 60 + n.getMinutes(), startTs: Date.now() };
-    state.day = state.timer.day;
+  toggletimer: ({ id }) => {
+    if (!id) return;
+    state.pomAct = id;
+    if (state.timers[id]) {
+      const b = stopRecording(id);
+      if (b) { state.pop = b.id; toast(`Recorded ${hm(b.end - b.start)}`); }
+    } else {
+      startRecording(id);
+    }
     render();
   },
-  tstop: () => {
-    if (!state.timer) return;
-    const lb = liveBlock(state.timer, nowMin());
-    state.timer = null;
-    const b = mkBlock({ track: 'actual', day: lb.day, start: lb.start, end: lb.end, act: lb.act }, { name: actOf(lb.act).n });
-    state.blocks = place(state.blocks, b);
-    state.pop = b.id;
-    toast(`Logged: ${hm(lb.end - lb.start)}`);
+  pomdur: ({ v }) => {
+    const n = num(v);
+    if (n === 25 || n === 5 || n === 15) { state.pomDur = n; render(); }
+  },
+  pomstart: () => {
+    if (state.pomodoro || !state.pomAct) return;
+    const n = new Date();
+    state.pomodoro = {
+      act: state.pomAct,
+      day: dkey(n),
+      mode: state.pomDur === 5 || state.pomDur === 15 ? 'break' : 'focus',
+      durationMin: state.pomDur,
+      endTs: Date.now() + state.pomDur * 60000
+    };
+    // The countdown records the focused activity; reuse a running one.
+    if (!state.timers[state.pomAct]) startRecording(state.pomAct);
+    render();
+  },
+  pomstop: () => {
+    if (!state.pomodoro) return;
+    const p = state.pomodoro;
+    state.pomodoro = null;
+    const b = stopRecording(p.act);
+    toast(b ? `Stopped · ${hm(b.end - b.start)} recorded` : 'Stopped');
     render();
   },
   shclose: () => { state.sheet = null; render(); },
@@ -262,7 +316,8 @@ const ACTIONS: Record<Action, Handler> = {
     state.notes = {};
     state.closed = {};
     state.goals = {};
-    state.timer = null;
+    state.timers = {};
+    state.pomodoro = null;
     state.acts = ACT0.map(a => ({ ...a }));
     state.corrupted = null;
     saveData(collect(state));
@@ -324,7 +379,13 @@ const ACTIONS: Record<Action, Handler> = {
     const nm = actOf(id).n;
     state.acts = state.acts.filter(x => x.id !== id);
     delete state.goals[id];
-    if (state.timerAct === id) state.timerAct = state.acts[0]?.id ?? 'work';
+    if (state.timers[id]) {
+      const timers = { ...state.timers };
+      delete timers[id];
+      state.timers = timers;
+    }
+    if (state.pomodoro?.act === id) state.pomodoro = null;
+    if (state.pomAct === id) state.pomAct = state.acts[0]?.id ?? 'work';
     toast(`${nm} deleted`);
   }
 };
@@ -384,8 +445,8 @@ export function importBackup(file: File): void {
       state.notes = data.notes;
       state.closed = data.closed;
       state.goals = data.goals;
-      state.timer = data.timer && data.timer.day === TODAY() ? data.timer : null;
-      if (data.timerAct) state.timerAct = data.timerAct;
+      state.timers = data.timers;
+      state.pomodoro = data.pomodoro && data.pomodoro.day === TODAY() && data.pomodoro.endTs > Date.now() ? data.pomodoro : null;
       state.corrupted = null;
       saveData(collect(state));
       toast('Backup imported');
@@ -487,7 +548,7 @@ export function initActions(app: HTMLElement): void {
       track: d.track as 'plan' | 'actual',
       start: d.s,
       end: Math.min(d.e, D1),
-      act: d.track === 'actual' ? (state.timerAct || state.acts[0]?.id || 'work') : (state.acts[0]?.id ?? 'work')
+      act: d.track === 'actual' ? (state.pomAct || state.acts[0]?.id || 'work') : (state.acts[0]?.id ?? 'work')
     });
   });
 }

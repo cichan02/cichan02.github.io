@@ -7,7 +7,7 @@ import { SW } from '../constants';
 import { esc } from '../util';
 
 export function actsView(): string {
-  const week = stats(state.blocks, state.timer, lastDays(TODAY(), 7));
+  const week = stats(state.blocks, state.timers, lastDays(TODAY(), 7));
   const cur = { c: state.newColor, i: state.newIcon };
   // Custom color swatch: native <input type="color">, shown only as a
   // fallback color until the value is a valid #rrggbb hex.

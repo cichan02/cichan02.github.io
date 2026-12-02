@@ -53,20 +53,25 @@ const minuteOfDay = (): number => {
   return d.getHours() * 60 + d.getMinutes();
 };
 
-/** Blocks of one day and track, sorted by start; includes the live timer block. */
-export const getBlocks = (blocks: Block[], day: string, track: Track, timer: Timer | null): Block[] => {
+/** Blocks of one day and track, sorted by start; includes every live recording. */
+export const getBlocks = (blocks: Block[], day: string, track: Track, timers: Record<string, Timer>): Block[] => {
   const out = blocks.filter(b => b.day === day && b.track === track);
-  if (track === 'actual' && timer && timer.day === day) out.push(liveBlock(timer, minuteOfDay()));
+  if (track === 'actual') {
+    for (const k in timers) {
+      const t = timers[k];
+      if (t && t.day === day) out.push(liveBlock(t, minuteOfDay()));
+    }
+  }
   return out.sort((a, b) => a.start - b.start);
 };
 
 /** Plan/actual totals per activity plus overall match, across `days`. */
-export const stats = (blocks: Block[], timer: Timer | null, days: string[]): StatsResult => {
+export const stats = (blocks: Block[], timers: Record<string, Timer>, days: string[]): StatsResult => {
   const P: Record<string, number> = {}, A: Record<string, number> = {};
   let plan = 0, act = 0, match = 0;
   for (const d of days) {
-    const ps = getBlocks(blocks, d, 'plan', timer);
-    const as = getBlocks(blocks, d, 'actual', timer);
+    const ps = getBlocks(blocks, d, 'plan', timers);
+    const as = getBlocks(blocks, d, 'actual', timers);
     for (const p of ps) {
       const dur = p.end - p.start;
       P[p.act] = (P[p.act] ?? 0) + dur;
@@ -83,11 +88,11 @@ export const stats = (blocks: Block[], timer: Timer | null, days: string[]): Sta
 };
 
 /** Match minutes for a single activity over `days`. */
-export const ovAct = (blocks: Block[], timer: Timer | null, days: string[], actId: string): number => {
+export const ovAct = (blocks: Block[], timers: Record<string, Timer>, days: string[], actId: string): number => {
   let m = 0;
   for (const d of days) {
-    const ps = getBlocks(blocks, d, 'plan', timer).filter(p => p.act === actId);
-    const as = getBlocks(blocks, d, 'actual', timer).filter(a => a.act === actId);
+    const ps = getBlocks(blocks, d, 'plan', timers).filter(p => p.act === actId);
+    const as = getBlocks(blocks, d, 'actual', timers).filter(a => a.act === actId);
     for (const p of ps) for (const a of as) m += ov(p.start, p.end, a.start, a.end);
   }
   return m;
