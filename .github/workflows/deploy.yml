@@ -14,6 +14,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        # Fetch by branch refspecs, not by commit SHA: fetch-by-SHA fails
+        # on the hosted runners for this repo ("couldn't find remote ref").
+        # depth 0 uses +refs/heads/* refspecs; the repo history is tiny.
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: lts/*
