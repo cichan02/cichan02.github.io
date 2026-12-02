@@ -9,6 +9,10 @@ import { esc } from '../util';
 export function actsView(): string {
   const week = stats(state.blocks, state.timer, lastDays(TODAY(), 7));
   const cur = { c: state.newColor, i: state.newIcon };
+  // Custom color swatch: native <input type="color">, shown only as a
+  // fallback color until the value is a valid #rrggbb hex.
+  const inPalette = SW.includes(state.newColor);
+  const pickerColor = /^#[0-9a-fA-F]{6}$/.test(state.newColor) ? state.newColor : SW[0] ?? '#3B7BF6';
   return `
   <div class="top"><div><div class="small mute">Activities & goals</div><h1>Settings</h1></div></div>
   <div class="card" style="padding-top:6px;padding-bottom:6px">${state.acts.map(a => {
@@ -27,7 +31,7 @@ export function actsView(): string {
   <div class="card"><h2>New activity</h2>
     <div class="row" style="margin-top:10px"><span class="ico lg2" style="--c:${esc(cur.c)}">${icon(cur.i)}</span><input type="text" id="na-name" placeholder="e.g. Reading" value="${esc(state.newName)}" maxlength="24"></div>
     <div class="ip" style="--c:${esc(state.newColor)}">${iconKeys().map(k => `<button class="${state.newIcon === k ? 'on' : ''}" data-a="nicon" data-v="${k}" aria-label="Icon ${k}">${icon(k)}</button>`).join('')}</div>
-    <div class="sw">${SW.map(c => `<button style="--c:${c}" class="${state.newColor === c ? 'on' : ''}" data-a="ncolor" data-v="${c}" aria-label="Color ${c}"></button>`).join('')}</div>
+    <div class="sw">${SW.map(c => `<button style="--c:${c}" class="${state.newColor === c ? 'on' : ''}" data-a="ncolor" data-v="${c}" aria-label="Color ${c}"></button>`).join('')}<label class="swc${inPalette ? '' : ' on'}" id="na-color-sw" style="--c:${esc(pickerColor)}" title="Custom color"><input type="color" id="na-color" value="${esc(pickerColor)}" aria-label="Custom color"></label></div>
     <div style="margin-top:14px"><button class="btn pri" data-a="addact" style="width:100%;padding:13px;border-radius:14px">Add</button></div></div>
   <div class="card"><h2>Data</h2>
     <div class="row" style="gap:8px;margin-top:10px">

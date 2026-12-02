@@ -1,4 +1,13 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+/* tiny timer helpers over vitest's fake timers */
+function viUseTimers(fn: () => void): void {
+  vi.useFakeTimers();
+  try { fn(); } finally { vi.useRealTimers(); }
+}
+function viAdvance(ms: number): void {
+  vi.advanceTimersByTime(ms);
+}
 import {
   flushSave,
   loadData,
@@ -142,13 +151,3 @@ describe('debounced save', () => {
     });
   });
 });
-
-/* tiny timer helpers over vitest's fake timers */
-import { vi } from 'vitest';
-function viUseTimers(fn: () => void): void {
-  vi.useFakeTimers();
-  try { fn(); } finally { vi.useRealTimers(); }
-}
-function viAdvance(ms: number): void {
-  vi.advanceTimersByTime(ms);
-}

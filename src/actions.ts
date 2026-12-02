@@ -407,6 +407,13 @@ export function initActions(app: HTMLElement): void {
     if (el.id === 'sh-name' && state.sheet) state.sheet.name = el.value;
     else if (el.id === 'cl-note') { state.notes[state.day] = el.value; flushSave(collect(state)); }
     else if (el.id === 'na-name') state.newName = el.value;
+    else if (el.id === 'na-color') {
+      // Live preview without render(): rebuilding the DOM would close the
+      // open native color dialog.
+      state.newColor = el.value;
+      const sw = document.getElementById('na-color-sw');
+      if (sw instanceof HTMLElement) sw.style.setProperty('--c', el.value);
+    }
   });
 
   document.addEventListener('change', e => {
@@ -418,6 +425,7 @@ export function initActions(app: HTMLElement): void {
       importBackup(f);
       return;
     }
+    if (id === 'na-color') { state.newColor = v; render(); return; }
     if (id === 'sh-start' && v && state.sheet) {
       state.sheet.start = toMin(v);
       // Auto-adjust End when it no longer follows Start, but do it in place:
