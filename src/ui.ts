@@ -93,6 +93,10 @@ export function openSheet(o: Partial<SheetEntry>): void {
 export function switchView(): void {
   state.animView = true;
   state.scroll = null;
+  // Reset the page scroll before the DOM swap: iOS keeps window.scrollY
+  // across innerHTML replacements, so switching to a shorter view (e.g.
+  // Calendar) appears mid-content and the fixed tab bar visually jumps.
+  window.scrollTo(0, 0);
   render();
 }
 
