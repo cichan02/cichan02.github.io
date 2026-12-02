@@ -154,7 +154,5 @@ dev-dist
 # SvelteKit build / generate output
 .svelte-kit
 
-### Agents ###
-
 ### Project ###
 .DS_Store
