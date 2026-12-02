@@ -1,7 +1,7 @@
 import { D0, D1, PX } from './constants';
 import { dkey, fmt, hm, nowMin, shift, toMin, TODAY } from './dates';
 import { iconKeys } from './icons';
-import { liveBlock, mkBlock, place } from './logic';
+import { liveBlock, mkBlock, place, recordAsPlanned } from './logic';
 import { actOf, state } from './state';
 import { collect, flushSave, makeBackup, parseBackup, saveData, DataError } from './storage';
 import { openSheet, render, switchView, toast } from './ui';
@@ -16,7 +16,7 @@ type Action =
   | 'pgomonth' | 'pmonthback' | 'pgoweek' | 'pweekback' | 'pcapply' | 'pper'
   | 'repprev' | 'repnext'
   | 'edit' | 'aspl' | 'adj' | 'skip'
-  | 'tact' | 'tstart' | 'tstop'
+  | 'tact' | 'tstart' | 'tstop' | 'recact' | 'recplan'
   | 'shclose' | 'shtrack' | 'shact' | 'shsub' | 'shdel' | 'shsave'
   | 'close' | 'clclose' | 'clsave'
   | 'expdata' | 'resetall'
@@ -182,6 +182,15 @@ const ACTIONS: Record<Action, Handler> = {
     render();
   },
   tact: ({ id }) => { if (id) { state.timerAct = id; render(); } },
+  recact: ({ id }) => { if (id) { state.recPlannedAct = id; render(); } },
+  recplan: () => {
+    const res = recordAsPlanned(state.blocks, state.day, state.recPlannedAct);
+    if (!res.count || !res.lastId) { toast('No planned blocks of this activity to record'); return; }
+    state.blocks = res.blocks;
+    state.pop = res.lastId;
+    toast(`Recorded ${hm(res.minutes)} as planned`);
+    render();
+  },
   tstart: () => {
     const n = new Date();
     state.timer = { act: state.timerAct, day: dkey(n), startMin: n.getHours() * 60 + n.getMinutes(), startTs: Date.now() };

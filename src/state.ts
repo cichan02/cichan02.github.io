@@ -10,6 +10,7 @@ export const state: State = {
   blocks: [],
   timer: null,
   timerAct: 'work',
+  recPlannedAct: 'work',
   sheet: null,
   closing: false,
   closed: {},

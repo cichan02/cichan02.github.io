@@ -107,6 +107,8 @@ export interface BackupFile {
 export interface State extends Omit<AppData, 'schemaVersion'> {
   tab: Tab;
   day: string;
+  /** Activity selected for the "Record as planned" quick action. */
+  recPlannedAct: string;
   sheet: SheetEntry | null;
   closing: boolean;
   period: Period;

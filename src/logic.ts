@@ -125,6 +125,30 @@ export const adherence = (st: StatsResult): DonutItem[] => [
   { l: 'Unplanned', v: Math.max(0, st.act - st.match), c: 'var(--grey)' }
 ];
 
+/**
+ * Record as planned: copy every plan block of one activity on `day`
+ * into the actual track and mark those plan blocks done. Skipped plan
+ * blocks are ignored; existing actual blocks overlap-resolved via place().
+ */
+export function recordAsPlanned(
+  blocks: Block[], day: string, actId: string
+): { blocks: Block[]; count: number; minutes: number; lastId: string | null } {
+  const ps = blocks.filter(b => b.day === day && b.track === 'plan' && b.act === actId && b.status !== 'skipped');
+  if (!ps.length) return { blocks, count: 0, minutes: 0, lastId: null };
+  let out = blocks.slice();
+  let lastId: string | null = null;
+  for (const p of ps) {
+    const copy: Block = { id: uid(), track: 'actual', day: p.day, start: p.start, end: p.end, act: p.act };
+    if (p.sub) copy.sub = p.sub;
+    if (p.name) copy.name = p.name;
+    out = place(out, copy);
+    lastId = copy.id;
+  }
+  const ids = new Set(ps.map(p => p.id));
+  out = out.map(b => (ids.has(b.id) && b.track === 'plan' ? { ...b, status: 'done' as const } : b));
+  return { blocks: out, count: ps.length, minutes: ps.reduce((s, p) => s + (p.end - p.start), 0), lastId };
+}
+
 /** Days of the selected report period. */
 export const periodDays = (blocks: Block[], p: Period): string[] => {
   if (p.t === 'day') return [p.day];

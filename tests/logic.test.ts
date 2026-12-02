@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { daysBetween, fmt, parseKey, shift, toMin, weekStartOf, lastDays, hm } from '../src/dates';
-import { getBlocks, liveBlock, mkBlock, periodDays, place, stats } from '../src/logic';
+import { getBlocks, liveBlock, mkBlock, periodDays, place, recordAsPlanned, stats } from '../src/logic';
 import { D0 } from '../src/constants';
 import type { Block, Period } from '../src/types';
 
@@ -127,6 +127,63 @@ describe('liveBlock() and getBlocks()', () => {
     expect(getBlocks(blocks, '2026-01-05', 'plan', timer)).toHaveLength(0);
     expect(getBlocks(blocks, '2026-01-05', 'actual', timer)).toHaveLength(1);
     expect(getBlocks(blocks, '2026-01-06', 'actual', timer)).toHaveLength(0);
+  });
+});
+
+describe('recordAsPlanned()', () => {
+  const plan = (id: string, start: number, end: number, act = 'work', day = '2026-01-05', status?: Block['status']): Block => {
+    const b = blk({ id, track: 'plan', day, start, end, act });
+    if (status) b.status = status;
+    return b;
+  };
+
+  it('copies plan blocks of one activity into actual and marks them done', () => {
+    const src = [plan('p1', 480, 540), plan('p2', 600, 660, 'work'), plan('p3', 720, 780, 'study')];
+    const res = recordAsPlanned(src, '2026-01-05', 'work');
+    expect(res.count).toBe(2);
+    expect(res.minutes).toBe(120);
+    const actual = res.blocks.filter(b => b.track === 'actual');
+    expect(actual).toHaveLength(2);
+    expect(actual.every(b => b.day === '2026-01-05' && b.act === 'work')).toBe(true);
+    const planP1 = res.blocks.find(b => b.id === 'p1');
+    const planP3 = res.blocks.find(b => b.id === 'p3');
+    expect(planP1?.status).toBe('done');
+    expect(planP3?.status).toBeUndefined();
+  });
+
+  it('ignores skipped plan blocks', () => {
+    const src = [plan('p1', 480, 540, 'work', '2026-01-05', 'skipped')];
+    const res = recordAsPlanned(src, '2026-01-05', 'work');
+    expect(res.count).toBe(0);
+    expect(res.lastId).toBeNull();
+    expect(res.blocks).toBe(src);
+  });
+
+  it('resolves overlaps with existing actual blocks via place()', () => {
+    const src = [plan('p1', 480, 600), ACTUAL('a1', 540, 660, 'other')];
+    const res = recordAsPlanned(src, '2026-01-05', 'work');
+    // a1 was right-trimmed: replaced by a new block covering the rest
+    const rest = res.blocks.filter(b => b.track === 'actual' && b.act === 'other');
+    expect(rest).toHaveLength(1);
+    expect(rest[0]?.start).toBe(600);
+    expect(rest[0]?.end).toBe(660);
+    expect(res.blocks.filter(b => b.track === 'actual' && b.act === 'work')).toHaveLength(1);
+  });
+
+  it('does not touch other days', () => {
+    const src = [plan('p9', 480, 540, 'work', '2026-01-06')];
+    const res = recordAsPlanned(src, '2026-01-05', 'work');
+    expect(res.count).toBe(0);
+  });
+
+  it('carries over sub and name', () => {
+    const p = plan('p1', 480, 540);
+    p.sub = 's1';
+    p.name = 'Deep work';
+    const res = recordAsPlanned([p], '2026-01-05', 'work');
+    const copy = res.blocks.find(b => b.track === 'actual');
+    expect(copy?.sub).toBe('s1');
+    expect(copy?.name).toBe('Deep work');
   });
 });
 
