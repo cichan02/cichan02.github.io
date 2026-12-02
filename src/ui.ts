@@ -93,11 +93,13 @@ export function openSheet(o: Partial<SheetEntry>): void {
 export function switchView(): void {
   state.animView = true;
   state.scroll = null;
-  // Reset the page scroll before the DOM swap: iOS keeps window.scrollY
-  // across innerHTML replacements, so switching to a shorter view (e.g.
-  // Calendar) appears mid-content and the fixed tab bar visually jumps.
   window.scrollTo(0, 0);
-  render();
+  // Split the scroll reset and the DOM swap across compositor commits.
+  // Doing both in one task makes iOS paint the fixed tab bar against the
+  // stale scroll offset for a few frames (the visible "layout jump" on
+  // every tab switch). The double rAF waits until the scroll has actually
+  // been painted, then swaps the view.
+  requestAnimationFrame(() => requestAnimationFrame(render));
 }
 
 /** "New version available" banner for the service worker update. */
