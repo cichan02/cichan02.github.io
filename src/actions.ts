@@ -1,7 +1,7 @@
 import { D0, D1, PX } from './constants';
 import { dkey, fmt, hm, nowMin, shift, toMin, TODAY } from './dates';
 import { iconKeys } from './icons';
-import { liveBlock, mkBlock, place, recordAsPlanned } from './logic';
+import { liveBlock, mkBlock, place } from './logic';
 import { actOf, state } from './state';
 import { collect, flushSave, makeBackup, parseBackup, saveData, DataError } from './storage';
 import { openSheet, render, switchView, toast } from './ui';
@@ -18,7 +18,7 @@ type Action =
   | 'pgomonth' | 'pmonthback' | 'pgoweek' | 'pweekback' | 'pcapply' | 'pper'
   | 'repprev' | 'repnext'
   | 'edit' | 'aspl' | 'adj' | 'skip'
-  | 'toggletimer' | 'pomdur' | 'pomstart' | 'pomstop' | 'recact' | 'recplan'
+  | 'toggletimer' | 'pomdur' | 'pomstart' | 'pomstop' | 'shdone'
   | 'shclose' | 'shtrack' | 'shact' | 'shsub' | 'shdel' | 'shsave'
   | 'close' | 'clclose' | 'clsave'
   | 'expdata' | 'resetall'
@@ -215,15 +215,6 @@ const ACTIONS: Record<Action, Handler> = {
     if (p) p.status = 'skipped';
     render();
   },
-  recact: ({ id }) => { if (id) { state.recPlannedAct = id; render(); } },
-  recplan: () => {
-    const res = recordAsPlanned(state.blocks, state.day, state.recPlannedAct);
-    if (!res.count || !res.lastId) { toast('No planned blocks of this activity to record'); return; }
-    state.blocks = res.blocks;
-    state.pop = res.lastId;
-    toast(`Recorded ${hm(res.minutes)} as planned`);
-    render();
-  },
   toggletimer: ({ id }) => {
     if (!id) return;
     state.pomAct = id;
@@ -237,7 +228,7 @@ const ACTIONS: Record<Action, Handler> = {
   },
   pomdur: ({ v }) => {
     const n = num(v);
-    if (n === 25 || n === 5 || n === 15) { state.pomDur = n; render(); }
+    if (n === 25 || n === 5) { state.pomDur = n; render(); }
   },
   pomstart: () => {
     if (state.pomodoro || !state.pomAct) return;
@@ -275,6 +266,27 @@ const ACTIONS: Record<Action, Handler> = {
     if (!state.sheet) return;
     state.blocks = state.blocks.filter(b => b.id !== state.sheet?.id);
     state.sheet = null;
+    render();
+  },
+  shdone: () => {
+    const s = state.sheet;
+    if (!s || !s.id) return;
+    if (!(s.start >= D0 && s.end > s.start && s.end <= D1)) {
+      toast('Check the time: from 06:00 to 24:00');
+      return;
+    }
+    // Apply current edits to the plan block, mark it done and duplicate it
+    // into the actual track with the same times.
+    const name = (s.name || '').trim();
+    const plan = mkBlock({ id: s.id, track: 'plan', day: s.day, start: s.start, end: s.end, act: s.act }, { sub: s.sub, name, status: 'done' });
+    state.blocks = place(state.blocks, plan);
+    const extra: { sub?: string | null; name?: string } = { sub: s.sub };
+    if (name) extra.name = name;
+    const b = mkBlock({ track: 'actual', day: s.day, start: s.start, end: s.end, act: s.act }, extra);
+    state.blocks = place(state.blocks, b);
+    state.pop = b.id;
+    state.sheet = null;
+    toast(`Recorded ${hm(s.end - s.start)} as planned`);
     render();
   },
   shsave: () => {

@@ -12,7 +12,6 @@ export const state: State = {
   pomodoro: null,
   pomDur: 25,
   pomAct: 'work',
-  recPlannedAct: 'work',
   sheet: null,
   closing: false,
   closed: {},

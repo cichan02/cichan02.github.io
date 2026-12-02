@@ -118,11 +118,9 @@ export interface BackupFile {
 export interface State extends Omit<AppData, 'schemaVersion'> {
   tab: Tab;
   day: string;
-  /** Activity selected for the "Record as planned" quick action. */
-  recPlannedAct: string;
-  /** Pomodoro segment duration (minutes). */
+  /** Pomodoro segment duration (minutes): 25 focus or 5 break. */
   pomDur: number;
-  /** Activity the pomodoro countdown targets. */
+  /** Activity selected for the pomodoro countdown target. */
   pomAct: string;
   sheet: SheetEntry | null;
   closing: boolean;

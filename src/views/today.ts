@@ -44,17 +44,9 @@ export function recordCard(): string {
   }).join('');
   const pom = p
     ? `<div class="row" style="margin-top:12px"><div><div class="small mute">${p.mode === 'focus' ? 'Focus' : 'Break'} · ${esc(actOf(p.act).n)}</div><div class="clock" id="pomclock">${pomClockText()}</div></div><span class="sp"></span><button class="btn dng" data-a="pomstop">Stop</button></div>`
-    : `<div class="row" style="margin-top:12px"><div class="seg" style="flex:1">${[25, 5, 15].map(m => `<button class="${state.pomDur === m ? 'on' : ''}" data-a="pomdur" data-v="${m}">${m === 25 ? 'Focus' : m === 5 ? 'Break' : 'Long'} ${m}</button>`).join('')}</div><button class="btn pri" data-a="pomstart">Start</button></div>`;
+    : `<div class="row" style="margin-top:12px"><div class="seg" style="flex:1">${[25, 5].map(m => `<button class="${state.pomDur === m ? 'on' : ''}" data-a="pomdur" data-v="${m}">${m === 25 ? 'Focus' : 'Break'} ${m}</button>`).join('')}</div><button class="btn pri" data-a="pomstart">Start</button></div>`;
   return `<div class="card tight"><div class="row" style="margin-bottom:10px"><b>Record</b><span class="sp"></span><span class="small mute">tap activity to start / stop</span></div>
   <div class="chips">${chips}</div>${pom}</div>`;
-}
-
-function recPlannedCard(): string {
-  const hasPlan = state.blocks.some(b => b.day === state.day && b.track === 'plan');
-  if (!hasPlan) return '';
-  const sel = state.recPlannedAct;
-  return `<div class="card tight"><div class="row" style="margin-bottom:10px"><b>Record as planned</b><span class="sp"></span><button class="btn pri" data-a="recplan">Record</button></div>
-  <div class="chips">${state.acts.map(a => `<button class="chip${sel === a.id ? ' on' : ''}" style="--c:${a.c}" data-a="recact" data-id="${a.id}">${ico(a)}${esc(a.n)}</button>`).join('')}</div></div>`;
 }
 
 function confirmCards(day: string): string {
@@ -79,7 +71,6 @@ export function todayView(): string {
   ${timeline(d)}
   <div class="small mute" style="margin:8px 4px 0;text-align:center">Tap a column or drag to select a time range</div>
   ${d === TODAY() ? recordCard() : ''}
-  ${recPlannedCard()}
   ${confirmCards(d)}
   <div class="row" style="margin-top:12px"><button class="btn pri" data-a="close" style="flex:1;padding:14px;border-radius:16px">${state.closed[d] ? 'Day closed · summary' : 'Close day'}</button></div>`;
 }
