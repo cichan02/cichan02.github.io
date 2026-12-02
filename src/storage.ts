@@ -1,0 +1,213 @@
+import type { Activity, AppData, BackupFile, Block, State, SubActivity, Timer, Track } from './types';
+
+export const SKEY = 'doubleDay_v2';
+export const LEGACY_KEY = 'doubleDay_v1';
+export const SCHEMA_VERSION = 2;
+
+/** Data that failed validation — callers must show an error, not overwrite storage. */
+export class DataError extends Error {}
+
+/* ---------- validation ---------- */
+
+const isObj = (v: unknown): v is Record<string, unknown> =>
+  typeof v === 'object' && v !== null && !Array.isArray(v);
+
+const isDay = (v: unknown): v is string => {
+  if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
+  const [y, m, d] = v.split('-').map(Number);
+  return (y ?? 0) > 1900 && (m ?? 0) >= 1 && (m ?? 0) <= 12 && (d ?? 0) >= 1 && (d ?? 0) <= 31;
+};
+
+function validateActivity(raw: unknown): Activity {
+  if (!isObj(raw)) throw new DataError('Activity: expected an object');
+  if (typeof raw.id !== 'string' || typeof raw.n !== 'string' ||
+      typeof raw.c !== 'string' || typeof raw.i !== 'string') {
+    throw new DataError('Activity: missing id/name/color/icon');
+  }
+  let subs: SubActivity[] = [];
+  if (raw.subs !== undefined) {
+    if (!Array.isArray(raw.subs)) throw new DataError('Activity.subs: expected an array');
+    subs = raw.subs.map((s: unknown): SubActivity => {
+      if (!isObj(s) || typeof s.id !== 'string' || typeof s.n !== 'string' || typeof s.i !== 'string') {
+        throw new DataError('Sub: missing id/name/icon');
+      }
+      return { id: s.id, n: s.n, i: s.i, arch: s.arch === true };
+    });
+  }
+  return { id: raw.id, n: raw.n, c: raw.c, i: raw.i, subs };
+}
+
+function validateBlock(raw: unknown): Block {
+  if (!isObj(raw)) throw new DataError('Block: expected an object');
+  const { id, track, day, start, end, act } = raw;
+  if (typeof id !== 'string') throw new DataError('Block.id: expected a string');
+  if (track !== 'plan' && track !== 'actual') throw new DataError(`Block.track: unknown "${String(track)}"`);
+  if (!isDay(day)) throw new DataError(`Block.day: bad date "${String(day)}"`);
+  if (typeof start !== 'number' || typeof end !== 'number' || !Number.isFinite(start) || !Number.isFinite(end)) {
+    throw new DataError('Block.start/end: expected numbers');
+  }
+  if (start < 0 || end > 1440 || start >= end) {
+    throw new DataError(`Block ${id}: bad range ${start}..${end}`);
+  }
+  if (typeof act !== 'string') throw new DataError('Block.act: expected a string');
+  const b: Block = { id, track: track as Track, day, start, end, act };
+  if (typeof raw.sub === 'string') b.sub = raw.sub;
+  if (typeof raw.name === 'string') b.name = raw.name;
+  if (raw.status === 'done' || raw.status === 'skipped') b.status = raw.status;
+  return b;
+}
+
+function validateTimer(raw: unknown): Timer | null {
+  if (raw === null || raw === undefined) return null;
+  if (!isObj(raw) || typeof raw.act !== 'string' || !isDay(raw.day) ||
+      typeof raw.startMin !== 'number' || typeof raw.startTs !== 'number') {
+    throw new DataError('Timer: invalid shape');
+  }
+  return { act: raw.act, day: raw.day, startMin: raw.startMin, startTs: raw.startTs };
+}
+
+/**
+ * Validate a parsed payload (schemaVersion 1 or 2). Throws DataError on any
+ * structural problem so callers can refuse to overwrite the store.
+ */
+export function validate(raw: unknown): AppData {
+  if (!isObj(raw)) throw new DataError('Not an object');
+  if (raw.schemaVersion !== undefined && raw.schemaVersion !== SCHEMA_VERSION) {
+    throw new DataError(`Unsupported schemaVersion: ${String(raw.schemaVersion)}`);
+  }
+  if (!Array.isArray(raw.acts)) throw new DataError('acts: expected an array');
+  if (!Array.isArray(raw.blocks)) throw new DataError('blocks: expected an array');
+  const acts = raw.acts.map(validateActivity);
+  const blocks = raw.blocks.map(validateBlock);
+  const notes: Record<string, string> = {};
+  if (raw.notes !== undefined) {
+    if (!isObj(raw.notes)) throw new DataError('notes: expected an object');
+    for (const k in raw.notes) {
+      const v = raw.notes[k];
+      if (typeof v !== 'string' || !isDay(k)) throw new DataError('notes: invalid entry');
+      notes[k] = v;
+    }
+  }
+  const closed: Record<string, boolean> = {};
+  if (raw.closed !== undefined) {
+    if (!isObj(raw.closed)) throw new DataError('closed: expected an object');
+    for (const k in raw.closed) {
+      if (typeof raw.closed[k] !== 'boolean' || !isDay(k)) throw new DataError('closed: invalid entry');
+      closed[k] = raw.closed[k] as boolean;
+    }
+  }
+  const goals: Record<string, number> = {};
+  if (raw.goals !== undefined) {
+    if (!isObj(raw.goals)) throw new DataError('goals: expected an object');
+    for (const k in raw.goals) {
+      const v = raw.goals[k];
+      if (typeof v !== 'number' || !Number.isFinite(v)) throw new DataError('goals: invalid entry');
+      goals[k] = v;
+    }
+  }
+  return {
+    schemaVersion: SCHEMA_VERSION,
+    acts,
+    blocks,
+    notes,
+    closed,
+    goals,
+    timer: validateTimer(raw.timer),
+    timerAct: typeof raw.timerAct === 'string' ? raw.timerAct : (acts[0]?.id ?? 'work')
+  };
+}
+
+/* ---------- load ---------- */
+
+function readKey(key: string): AppData | null {
+  const text = localStorage.getItem(key);
+  if (!text) return null;
+  return validate(JSON.parse(text)); // JSON.parse throws SyntaxError → caught by caller
+}
+
+/**
+ * Load once at startup: new key first, then the legacy doubleDay_v1 key.
+ * Returns an error message instead of partial data so the store is never
+ * overwritten with defaults.
+ */
+export function loadData(): { data: AppData | null; error: string | null } {
+  for (const key of [SKEY, LEGACY_KEY]) {
+    try {
+      const data = readKey(key);
+      if (data) return { data, error: null };
+    } catch (e) {
+      if (e instanceof DataError) return { data: null, error: e.message };
+      // Legacy key may be absent or unreadable JSON; keep looking.
+    }
+  }
+  return { data: null, error: null };
+}
+
+/* ---------- save ---------- */
+
+function write(data: AppData): boolean {
+  try {
+    localStorage.setItem(SKEY, JSON.stringify(data));
+    return true;
+  } catch {
+    return false; // quota or privacy mode; do not crash the app
+  }
+}
+
+export function saveData(data: AppData): boolean {
+  return write(data);
+}
+
+let saveTimer: ReturnType<typeof setTimeout> | null = null;
+const DEBOUNCE_MS = 800;
+
+export function scheduleSave(data: AppData): void {
+  if (saveTimer !== null) clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => { saveTimer = null; write(data); }, DEBOUNCE_MS);
+}
+
+export function flushSave(data: AppData): void {
+  if (saveTimer !== null) { clearTimeout(saveTimer); saveTimer = null; }
+  write(data);
+}
+
+/** Snapshot of persisted fields from the live state. */
+export function collect(state: State): AppData {
+  return {
+    schemaVersion: SCHEMA_VERSION,
+    acts: state.acts,
+    blocks: state.blocks,
+    notes: state.notes,
+    closed: state.closed,
+    goals: state.goals,
+    timer: state.timer,
+    timerAct: state.timerAct
+  };
+}
+
+/* ---------- backup ---------- */
+
+/** Nested, versioned backup of the persisted data. */
+export function makeBackup(state: State): BackupFile {
+  return {
+    app: 'double-day',
+    exportedAt: new Date().toISOString(),
+    data: collect(state)
+  };
+}
+
+/**
+ * Parse a backup file. Accepts both the current nested format
+ * ({app, data}) and the legacy flat one ({app, acts, blocks, ...}).
+ */
+export function parseBackup(text: string): AppData {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    throw new DataError('Invalid backup file');
+  }
+  if (!isObj(parsed) || parsed.app !== 'double-day') throw new DataError('Not a Double Day backup');
+  const payload = isObj(parsed.data) ? parsed.data : parsed;
+  return validate(payload);
+}

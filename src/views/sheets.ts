@@ -1,0 +1,127 @@
+import { pie, toItems } from '../charts';
+import { daysBetween, fmt, hm, dayTitle, dayDate, parseKey, pad, shift, TODAY, weekStartOf } from '../dates';
+import { icon, ico, X } from '../icons';
+import { adherence, calInfo, stats } from '../logic';
+import { actOf, subOf, state } from '../state';
+import { esc } from '../util';
+import { periodIs } from './report';
+
+/** Legend rows used in the day summary. */
+export function legendRows(st: ReturnType<typeof stats>): string {
+  const ids = [...new Set([...Object.keys(st.P), ...Object.keys(st.A)])]
+    .sort((a, b) => ((st.A[b] ?? 0) + (st.P[b] ?? 0)) - ((st.A[a] ?? 0) + (st.P[a] ?? 0)));
+  if (!ids.length) return '';
+  return `<div class="legend"><div class="lg lgh"><span></span><span></span><span class="t">plan</span><span class="t">actual</span></div>${ids.map(id => `<div class="lg">${ico(actOf(id))}<span>${esc(actOf(id).n)}</span><span class="t">${st.P[id] ? esc(hm(st.P[id])) : '—'}</span><span class="t"><b>${st.A[id] ? esc(hm(st.A[id])) : '—'}</b></span></div>`).join('')}</div>`;
+}
+
+/** New / edit entry sheet. */
+export function sheetView(anim: boolean): string {
+  const s = state.sheet;
+  if (!s) return '';
+  const edit = !!s.id;
+  return `<div class="bd${anim ? ' enter' : ''}" data-a="backdrop"><div class="sheet" role="dialog" aria-label="Entry"><div class="grab"></div>
+    <div class="row"><h2 style="font-size:20px">${edit ? 'Edit entry' : 'New entry'}</h2><span class="sp"></span><button class="ib" style="background:var(--soft)" data-a="shclose" aria-label="Close">${X}</button></div>
+    <div class="seg" style="margin-top:12px"><button class="${s.track === 'plan' ? 'on' : ''}" data-a="shtrack" data-v="plan">Plan</button><button class="${s.track === 'actual' ? 'on' : ''}" data-a="shtrack" data-v="actual">Actual</button></div>
+    <label class="f" for="sh-name">Name</label>
+    <input type="text" id="sh-name" value="${esc(s.name)}" placeholder="${esc((subOf(s.act, s.sub) ?? actOf(s.act)).n)}" maxlength="40">
+    <label class="f">Activity</label>
+    <div class="chips wrap">${state.acts.map(a => `<button class="chip${s.act === a.id ? ' on' : ''}" style="--c:${a.c}" data-a="shact" data-id="${a.id}">${ico(a)}${esc(a.n)}</button>`).join('')}</div>
+    ${(actOf(s.act).subs ?? []).some(x => !x.arch) ? `<label class="f">Subcategory</label>
+    <div class="chips wrap"><button class="chip${!s.sub ? ' on' : ''}" style="--c:${actOf(s.act).c}" data-a="shsub">${ico({ c: actOf(s.act).c, i: actOf(s.act).i, id: 'x', n: 'x', subs: [] })}None</button>${(actOf(s.act).subs ?? []).filter(x => !x.arch).map(x => `<button class="chip${s.sub === x.id ? ' on' : ''}" style="--c:${actOf(s.act).c}" data-a="shsub" data-id="${x.id}"><span class="ico" style="--c:${actOf(s.act).c}">${icon(x.i)}</span>${esc(x.n)}</button>`).join('')}</div>` : ''}
+    <div class="two"><div><label class="f" for="sh-start">Start</label><input type="time" id="sh-start" step="600" value="${fmt(s.start)}"></div>
+    <div><label class="f" for="sh-end">End</label><input type="time" id="sh-end" step="600" value="${s.end >= 1440 ? '00:00' : fmt(s.end)}"></div></div>
+    <div class="row" style="margin-top:20px"><button class="btn pri" style="flex:1;padding:14px;border-radius:16px" data-a="shsave">Save</button>${edit ? '<button class="btn dng" style="padding:14px;border-radius:16px" data-a="shdel">Delete</button>' : ''}</div></div></div>`;
+}
+
+/** Day summary ("Close day") sheet. */
+export function closeView(anim: boolean): string {
+  const d = state.day;
+  const st = stats(state.blocks, state.timer, [d]);
+  const pct = st.plan ? Math.round((st.match / st.plan) * 100) : 0;
+  return `<div class="bd${anim ? ' enter' : ''}" data-a="backdrop"><div class="sheet" role="dialog" aria-label="Day summary"><div class="grab"></div>
+    <div class="row"><div><div class="small mute">${dayTitle(d)}, ${dayDate(d)}</div><h2 style="font-size:22px">Day summary</h2></div><span class="sp"></span><button class="ib" style="background:var(--soft)" data-a="clclose" aria-label="Close">${X}</button></div>
+    <div class="pies three" style="margin-top:12px">
+      ${pie(toItems(st.P), hm(st.plan), 'plan', 'plan')}
+      ${pie(toItems(st.A), hm(st.act), 'actual', 'actual')}
+      ${pie(adherence(st), pct + '%', 'on plan', 'matched')}
+    </div>
+    <div class="stat"><div><b>${esc(hm(st.match))}</b><span class="small mute">on plan</span></div><div><b>${esc(hm(Math.max(0, st.plan - st.match)))}</b><span class="small mute">missed</span></div><div><b>${esc(hm(Math.max(0, st.act - st.match)))}</b><span class="small mute">unplanned</span></div></div>
+    ${legendRows(st)}
+    <label class="f" for="cl-note">One-line note</label>
+    <textarea id="cl-note" maxlength="140" placeholder="What derailed today's plan?">${esc(state.notes[d] ?? '')}</textarea>
+    <div style="margin-top:16px"><button class="btn pri" style="width:100%;padding:14px;border-radius:16px" data-a="clsave">${state.closed[d] ? 'Save note' : 'Close day'}</button></div></div></div>`;
+}
+
+/** Report period picker sheet. */
+export function periodSheet(): string {
+  const info = calInfo(state.blocks), todayK = TODAY(), now = new Date();
+  const dayLbl = (d: string): string =>
+    new Intl.DateTimeFormat('en', { weekday: 'short', day: 'numeric', month: 'short' }).format(parseKey(d));
+  const wk = (d: string): string =>
+    new Intl.DateTimeFormat('en', { day: 'numeric', month: 'short' }).format(parseKey(d));
+  const CAL = '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 9.5h17M8 3.5V7M16 3.5V7"/>';
+  const chev = (open: boolean): string =>
+    `<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${open ? '<path d="M6 9l6 6 6-6"/>' : '<path d="M9 6l6 6-6 6"/>'}</svg>`;
+  const secRow = (key: string, label: string, icoPath?: string): string => {
+    const open = state.psec === key;
+    return `<button class="pitem" data-a="psec" data-v="${key}">${icoPath ? `<svg class="cico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${CAL}</svg>` : chev(open)}<span class="nm">${label}</span></button>`;
+  };
+  const sel = (label: string, v: string, on: boolean, dim?: boolean): string =>
+    `<button class="psub${dim ? ' dim' : ''}" data-a="pper" data-v="${v}"><span class="nm">${esc(label)}</span><span class="sp"></span>${on ? '<span class="ok">✓</span>' : ''}</button>`;
+
+  let body = '';
+  if (state.psec === 'rec') {
+    [7, 14, 30, 90, 365].forEach(n => { body += sel(`Last ${n} days`, 'r' + n, periodIs({ t: 'range', n })); });
+  }
+  if (state.psec === 'custom') {
+    body += `<div class="two" style="margin:4px 0 0 27px"><div><label class="f" for="pc-start">From</label><input type="date" id="pc-start" value="${state.custom.start}"></div>
+      <div><label class="f" for="pc-end">To</label><input type="date" id="pc-end" value="${state.custom.end}"></div></div>
+      <div style="margin:12px 0 4px 27px"><button class="btn pri" style="width:100%;padding:12px;border-radius:14px" data-a="pcapply">Apply</button></div>`;
+  }
+
+  const firstDay = state.blocks.length ? state.blocks.reduce((m, b) => (b.day < m ? b.day : m), state.blocks[0]?.day ?? todayK) : todayK;
+  let years = '';
+  for (let y = now.getFullYear(); y >= +firstDay.slice(0, 4); y--) {
+    const has = Object.keys(info).some(d => d.startsWith(String(y)));
+    const open = state.pyear === y;
+    years += `<div class="psplit top"><button class="pmain${has ? '' : ' dim'}" data-a="pper" data-v="y:${y}"><span class="nm">${y}</span><span class="sp"></span>${periodIs({ t: 'year', y }) ? '<span class="ok">✓</span>' : ''}</button><button class="parrow" data-a="pyear" data-v="${y}" aria-label="Open ${y}">${chev(open)}</button></div>`;
+    if (!open) continue;
+    if (state.pmonth && state.pmonth.y === y) {
+      const { y: my, m: mm } = state.pmonth;
+      const dm = Object.keys(info).filter(d => d.startsWith(`${my}-${pad(mm + 1)}`)).sort();
+      years += `<button class="psub" data-a="pmonthback"><span class="nm">‹ Months</span></button>
+        ${dm.length ? dm.map(dd => sel(dayLbl(dd), 'd:' + dd, periodIs({ t: 'day', day: dd }))).join('') : '<div class="small mute" style="padding:6px 0 6px 27px">No entries this month.</div>'}`;
+      continue;
+    }
+    if (state.pweek && state.pweek.startsWith(String(y))) {
+      const ws = state.pweek;
+      const dw = daysBetween(ws, shift(ws, 6)).filter(dd => info[dd]);
+      years += `<button class="psub" data-a="pweekback"><span class="nm">‹ Weeks</span></button>
+        ${dw.length ? dw.map(dd => sel(dayLbl(dd), 'd:' + dd, periodIs({ t: 'day', day: dd }))).join('') : '<div class="small mute" style="padding:6px 0 6px 27px">No entries this week.</div>'}`;
+      continue;
+    }
+    years += `<div class="seg" style="margin:6px 0 2px 27px;width:fit-content">${['months', 'weeks'].map(md => `<button class="${state.pmode === md ? 'on' : ''}" data-a="pmode" data-v="${md}">${md === 'months' ? 'Months' : 'Weeks'}</button>`).join('')}</div>`;
+    if (state.pmode === 'months') {
+      for (let m = 0; m < 12; m++) {
+        const has = Object.keys(info).some(d => d.startsWith(`${y}-${pad(m + 1)}`));
+        const mn = new Intl.DateTimeFormat('en', { month: 'long' }).format(new Date(y, m, 1));
+        years += `<div class="psplit"><button class="pmain${has ? '' : ' dim'}" data-a="pper" data-v="m:${y}-${pad(m + 1)}"><span class="nm">${mn}</span><span class="sp"></span>${periodIs({ t: 'month', y, m }) ? '<span class="ok">✓</span>' : ''}</button><button class="parrow" data-a="pgomonth" data-v="${y}-${pad(m + 1)}" aria-label="Open ${mn}">${chev(false)}</button></div>`;
+      }
+    } else {
+      const weeks = [...new Set(Object.keys(info).filter(d => d.startsWith(String(y))).map(weekStartOf))].sort();
+      years += weeks.length
+        ? weeks.map(ws => `<div class="psplit"><button class="pmain" data-a="pper" data-v="w:${ws}"><span class="nm">${esc(wk(ws))} – ${esc(wk(shift(ws, 6)))}</span><span class="sp"></span>${periodIs({ t: 'week', day: ws }) ? '<span class="ok">✓</span>' : ''}</button><button class="parrow" data-a="pgoweek" data-v="${ws}" aria-label="Open week">${chev(false)}</button></div>`).join('')
+        : '<div class="small mute" style="padding:6px 0 6px 27px">No entries this year yet.</div>';
+    }
+  }
+
+  return `<div class="bd enter" data-a="backdrop"><div class="sheet" role="dialog" aria-label="Period"><div class="grab"></div>
+    <div class="psh-hdr"><button class="ib" style="background:var(--soft)" data-a="pclose" aria-label="Close">${X}</button><div class="psh-t">Period</div></div>
+    ${secRow('rec', 'Recent Days')}
+    ${state.psec === 'rec' ? body : ''}
+    ${secRow('custom', 'Custom', 'cal')}
+    ${state.psec === 'custom' ? body : ''}
+    <button class="pitem" data-a="pper" data-v="all"><svg class="cico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${CAL}</svg><span class="nm">Complete History<span class="sub">All entries from the very first day</span></span></button>
+    ${years}
+  </div></div>`;
+}

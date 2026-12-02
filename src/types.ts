@@ -1,0 +1,145 @@
+export type Track = 'plan' | 'actual';
+export type BlockStatus = 'done' | 'skipped';
+export type Tab = 'today' | 'calendar' | 'report' | 'settings';
+
+export interface SubActivity {
+  id: string;
+  n: string;
+  i: string;
+  arch: boolean;
+}
+
+export interface Activity {
+  id: string;
+  n: string;
+  c: string;
+  i: string;
+  subs: SubActivity[];
+}
+
+export interface Block {
+  id: string;
+  track: Track;
+  day: string;
+  start: number;
+  end: number;
+  act: string;
+  sub?: string;
+  name?: string;
+  status?: BlockStatus;
+  /** Live timer block; never persisted. */
+  live?: boolean;
+}
+
+export interface Timer {
+  act: string;
+  day: string;
+  startMin: number;
+  startTs: number;
+}
+
+export type Period =
+  | { t: 'day'; day: string }
+  | { t: 'week'; day: string }
+  | { t: 'month'; y: number; m: number }
+  | { t: 'year'; y: number }
+  | { t: 'range'; n: number }
+  | { t: 'custom'; start: string; end: string }
+  | { t: 'all' };
+
+export interface CustomRange {
+  start: string;
+  end: string;
+}
+
+export interface SheetEntry {
+  id: string | null;
+  track: Track;
+  day: string;
+  start: number;
+  end: number;
+  name: string;
+  act: string;
+  sub: string | null;
+  planId: string | null;
+}
+
+export interface GoalMap {
+  [actId: string]: number;
+}
+
+export interface NoteMap {
+  [day: string]: string;
+}
+
+/** Backup file payload: nested, versioned. */
+export interface BackupFile {
+  app: 'double-day';
+  exportedAt: string;
+  data: AppData;
+}
+
+/** Schema of the persisted payload (doubleDay_v2) and of backups. */
+export interface AppData {
+  schemaVersion: number;
+  acts: Activity[];
+  blocks: Block[];
+  notes: NoteMap;
+  closed: Record<string, boolean>;
+  goals: GoalMap;
+  timer: Timer | null;
+  timerAct: string;
+}
+
+export interface BackupFile {
+  app: 'double-day';
+  exportedAt: string;
+  data: AppData;
+}
+
+/** Mutable application state: persisted data + UI-only fields. */
+export interface State extends Omit<AppData, 'schemaVersion'> {
+  tab: Tab;
+  day: string;
+  sheet: SheetEntry | null;
+  closing: boolean;
+  period: Period;
+  psheet: boolean;
+  pyear: number | null;
+  pmode: 'months' | 'weeks';
+  pmonth: { y: number; m: number } | null;
+  pweek: string | null;
+  psec: string | null;
+  rmode: 'breakdown' | 'compare';
+  custom: CustomRange;
+  openAct: string | null;
+  newSubFor: string | null;
+  newSubIcon: string;
+  newName: string;
+  newColor: string;
+  newIcon: string;
+  toast: string;
+  scroll: number | null;
+  animView: boolean;
+  animSheet: boolean;
+  pop: string | null;
+  calMode: 'month' | 'year';
+  calY: number;
+  calM: number;
+  /** Set when stored data failed validation and must not be overwritten. */
+  corrupted: string | null;
+}
+
+export interface StatsResult {
+  P: Record<string, number>;
+  A: Record<string, number>;
+  plan: number;
+  act: number;
+  match: number;
+}
+
+export interface DonutItem {
+  l: string;
+  v: number;
+  c: string;
+}

@@ -1,0 +1,469 @@
+import { D0, D1, PX } from './constants';
+import { dkey, hm, nowMin, shift, toMin, TODAY } from './dates';
+import { iconKeys } from './icons';
+import { liveBlock, mkBlock, place } from './logic';
+import { actOf, state } from './state';
+import { collect, flushSave, makeBackup, parseBackup, saveData, DataError } from './storage';
+import { openSheet, render, switchView, toast } from './ui';
+import { ACT0 } from './constants';
+
+/** Every value a [data-a] element can carry. */
+type Action =
+  | 'backdrop' | 'tab'
+  | 'calmode' | 'calprev' | 'calnext' | 'calnow' | 'calday'
+  | 'prev' | 'next' | 'goto'
+  | 'popen' | 'pclose' | 'rmode' | 'psec' | 'pyear' | 'pmode'
+  | 'pgomonth' | 'pmonthback' | 'pgoweek' | 'pweekback' | 'pcapply' | 'pper'
+  | 'repprev' | 'repnext'
+  | 'edit' | 'aspl' | 'adj' | 'skip'
+  | 'tact' | 'tstart' | 'tstop'
+  | 'shclose' | 'shtrack' | 'shact' | 'shsub' | 'shdel' | 'shsave'
+  | 'close' | 'clclose' | 'clsave'
+  | 'expdata' | 'resetall'
+  | 'opact' | 'addsubopen' | 'sicon' | 'addsub' | 'archsub' | 'delsub'
+  | 'ncolor' | 'nicon' | 'addact' | 'delact';
+
+interface Ctx {
+  v: string | null;
+  id: string | null;
+  /** data-act of subcategory buttons */
+  act: string | null;
+  /** the [data-a] element itself */
+  el: HTMLElement;
+  ev: Event;
+}
+
+type Handler = (c: Ctx) => void;
+
+const num = (v: string | null): number => {
+  const n = Number(v);
+  return Number.isFinite(n) ? n : 0;
+};
+
+const ym = (v: string | null): { y: number; m: number } => {
+  const [y, m] = (v ?? '').split('-').map(Number);
+  return { y: y ?? 1970, m: (m ?? 1) - 1 };
+};
+
+/**
+ * Exhaustive handler table: the compiler flags any Action without an entry.
+ */
+const ACTIONS: Record<Action, Handler> = {
+  backdrop: ({ el, ev }) => {
+    if (ev.target !== el) return;
+    state.sheet = null;
+    state.closing = false;
+    state.psheet = false;
+    render();
+  },
+  tab: ({ v }) => {
+    if (!v || state.tab === v) return;
+    state.tab = v as typeof state.tab;
+    switchView();
+  },
+  calmode: ({ v }) => { if (v === 'month' || v === 'year') { state.calMode = v; render(); } },
+  calprev: () => {
+    if (state.calMode === 'month') { state.calM--; if (state.calM < 0) { state.calM = 11; state.calY--; } }
+    else state.calY--;
+    render();
+  },
+  calnext: () => {
+    if (state.calMode === 'month') { state.calM++; if (state.calM > 11) { state.calM = 0; state.calY++; } }
+    else state.calY++;
+    render();
+  },
+  calnow: () => {
+    state.calY = new Date().getFullYear();
+    state.calM = new Date().getMonth();
+    render();
+  },
+  calday: ({ v }) => {
+    if (!v) return;
+    state.day = v;
+    state.tab = 'today';
+    switchView();
+  },
+  prev: () => { state.day = shift(state.day, -1); switchView(); },
+  next: () => { state.day = shift(state.day, 1); switchView(); },
+  goto: () => { state.day = TODAY(); switchView(); },
+  popen: () => {
+    state.psheet = true;
+    state.animSheet = true;
+    state.pyear = null;
+    state.pmonth = null;
+    state.pweek = null;
+    state.pmode = 'months';
+    state.psec = null;
+    state.custom = state.period.t === 'custom' ? { ...state.period } : { start: shift(TODAY(), -6), end: TODAY() };
+    render();
+  },
+  pclose: () => { state.psheet = false; render(); },
+  rmode: ({ v }) => {
+    if (v === 'breakdown' || v === 'compare') { state.rmode = v; render(); }
+  },
+  psec: ({ v }) => { if (v) { state.psec = state.psec === v ? null : v; render(); } },
+  pyear: ({ v }) => {
+    const y = num(v);
+    state.pyear = state.pyear === y ? null : y;
+    state.pmonth = null;
+    state.pweek = null;
+    state.pmode = 'months';
+    render();
+  },
+  pmode: ({ v }) => {
+    if (v === 'months' || v === 'weeks') { state.pmode = v; render(); }
+  },
+  pgomonth: ({ v }) => { state.pmonth = ym(v); render(); },
+  pmonthback: () => { state.pmonth = null; render(); },
+  pgoweek: ({ v }) => { if (v) { state.pweek = v; render(); } },
+  pweekback: () => { state.pweek = null; render(); },
+  pcapply: () => {
+    const c = state.custom;
+    if (!c.start || !c.end) { toast('Pick both dates'); return; }
+    if (c.end < c.start) { toast('"From" must be before "To"'); return; }
+    state.period = { t: 'custom', start: c.start, end: c.end };
+    state.psheet = false;
+    render();
+  },
+  pper: ({ v }) => {
+    if (!v) return;
+    if (v.startsWith('d:')) state.period = { t: 'day', day: v.slice(2) };
+    else if (v.startsWith('w:')) state.period = { t: 'week', day: v.slice(2) };
+    else if (v.startsWith('m:')) { const { y, m } = ym(v.slice(2)); state.period = { t: 'month', y, m }; }
+    else if (v.startsWith('y:')) state.period = { t: 'year', y: num(v.slice(2)) };
+    else if (v.startsWith('r')) state.period = { t: 'range', n: num(v.slice(1)) };
+    else if (v === 'all') state.period = { t: 'all' };
+    state.psheet = false;
+    state.pyear = null;
+    state.pmonth = null;
+    state.pweek = null;
+    render();
+  },
+  repprev: () => {
+    const p = state.period;
+    if (p.t === 'day') p.day = shift(p.day, -1);
+    else if (p.t === 'week') p.day = shift(p.day, -7);
+    else if (p.t === 'month') { const d = new Date(p.y, p.m - 1, 15); p.y = d.getFullYear(); p.m = d.getMonth(); }
+    else if (p.t === 'year') p.y--;
+    render();
+  },
+  repnext: () => {
+    const p = state.period;
+    if (p.t === 'day') p.day = shift(p.day, 1);
+    else if (p.t === 'week') p.day = shift(p.day, 7);
+    else if (p.t === 'month') { const d = new Date(p.y, p.m + 1, 15); p.y = d.getFullYear(); p.m = d.getMonth(); }
+    else if (p.t === 'year') p.y++;
+    render();
+  },
+  edit: ({ id }) => {
+    if (id === 'live') { toast('Stop the timer to edit this entry'); return; }
+    const b = state.blocks.find(x => x.id === id);
+    if (b) openSheet({ ...b });
+  },
+  aspl: ({ id }) => {
+    const p = state.blocks.find(x => x.id === id);
+    if (!p) return;
+    p.status = 'done';
+    const extra: { sub?: string | null; name?: string } = { sub: p.sub ?? null };
+    if (p.name) extra.name = p.name;
+    const b = mkBlock({ track: 'actual', day: p.day, start: p.start, end: p.end, act: p.act }, extra);
+    state.blocks = place(state.blocks, b);
+    state.pop = b.id;
+    render();
+  },
+  adj: ({ id }) => {
+    const p = state.blocks.find(x => x.id === id);
+    if (!p) return;
+    openSheet({ track: 'actual', day: p.day, start: p.start, end: p.end, act: p.act, sub: p.sub ?? null, name: p.name ?? '', planId: p.id });
+  },
+  skip: ({ id }) => {
+    const p = state.blocks.find(x => x.id === id);
+    if (p) p.status = 'skipped';
+    render();
+  },
+  tact: ({ id }) => { if (id) { state.timerAct = id; render(); } },
+  tstart: () => {
+    const n = new Date();
+    state.timer = { act: state.timerAct, day: dkey(n), startMin: n.getHours() * 60 + n.getMinutes(), startTs: Date.now() };
+    state.day = state.timer.day;
+    render();
+  },
+  tstop: () => {
+    if (!state.timer) return;
+    const lb = liveBlock(state.timer, nowMin());
+    state.timer = null;
+    const b = mkBlock({ track: 'actual', day: lb.day, start: lb.start, end: lb.end, act: lb.act }, { name: actOf(lb.act).n });
+    state.blocks = place(state.blocks, b);
+    state.pop = b.id;
+    toast(`Logged: ${hm(lb.end - lb.start)}`);
+    render();
+  },
+  shclose: () => { state.sheet = null; render(); },
+  shtrack: ({ v }) => {
+    if (state.sheet && (v === 'plan' || v === 'actual')) { state.sheet.track = v; render(); }
+  },
+  shact: ({ id }) => {
+    if (state.sheet && id) { state.sheet.act = id; state.sheet.sub = null; render(); }
+  },
+  shsub: ({ id }) => {
+    if (state.sheet) { state.sheet.sub = id || null; render(); }
+  },
+  shdel: () => {
+    if (!state.sheet) return;
+    state.blocks = state.blocks.filter(b => b.id !== state.sheet?.id);
+    state.sheet = null;
+    render();
+  },
+  shsave: () => {
+    const s = state.sheet;
+    if (!s) return;
+    if (!(s.start >= D0 && s.end > s.start && s.end <= D1)) {
+      toast('Check the time: from 06:00 to 24:00');
+      return;
+    }
+    const old = s.id ? state.blocks.find(b => b.id === s.id) : undefined;
+    const base: { id?: string; track: 'plan' | 'actual'; day: string; start: number; end: number; act: string } = {
+      track: s.track, day: s.day, start: s.start, end: s.end, act: s.act
+    };
+    if (s.id) base.id = s.id;
+    const b = mkBlock(base, { sub: s.sub, name: (s.name || '').trim(), status: old?.status });
+    state.blocks = place(state.blocks, b);
+    if (s.planId) {
+      const p = state.blocks.find(x => x.id === s.planId);
+      if (p) p.status = 'done';
+    }
+    state.sheet = null;
+    render();
+  },
+  close: () => { state.closing = true; state.animSheet = true; render(); },
+  clclose: () => { state.closing = false; render(); },
+  clsave: () => { state.closed[state.day] = true; state.closing = false; toast('Day closed'); },
+  expdata: () => {
+    const blob = new Blob([JSON.stringify(makeBackup(state), null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'double-day-backup-' + TODAY() + '.json';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    toast('Backup exported');
+  },
+  resetall: () => {
+    if (!confirm('Delete all activities, entries and notes? This cannot be undone.')) return;
+    state.blocks = [];
+    state.notes = {};
+    state.closed = {};
+    state.goals = {};
+    state.timer = null;
+    state.acts = ACT0.map(a => ({ ...a }));
+    state.corrupted = null;
+    saveData(collect(state));
+    render();
+  },
+  opact: ({ id }) => {
+    if (!id) return;
+    state.openAct = state.openAct === id ? null : id;
+    state.newSubFor = null;
+    render();
+  },
+  addsubopen: ({ id }) => {
+    if (!id) return;
+    state.openAct = id;
+    state.newSubFor = state.newSubFor === id ? null : id;
+    state.newSubIcon = actOf(id).i;
+    render();
+  },
+  sicon: () => {
+    const keys = iconKeys();
+    state.newSubIcon = keys[(keys.indexOf(state.newSubIcon) + 1) % keys.length] ?? 'star';
+    render();
+  },
+  addsub: () => {
+    const el = document.getElementById('ns-name');
+    const n = ((el instanceof HTMLInputElement && el.value) || '').trim();
+    if (!n) { toast('Enter a name'); return; }
+    const a = state.acts.find(x => x.id === state.newSubFor);
+    if (!a) { render(); return; }
+    a.subs.push({ id: 's' + Date.now(), n, i: state.newSubIcon, arch: false });
+    state.newSubFor = null;
+    toast('Subcategory added');
+  },
+  archsub: ({ act, id }) => {
+    const a = state.acts.find(x => x.id === act);
+    const s = a?.subs.find(x => x.id === id);
+    if (a && s) { s.arch = !s.arch; toast(s.arch ? `${s.n} archived` : `${s.n} unarchived`); return; }
+    render();
+  },
+  delsub: ({ act, id }) => {
+    const a = state.acts.find(x => x.id === act);
+    if (!a) { render(); return; }
+    const s = a.subs.find(x => x.id === id);
+    a.subs = a.subs.filter(x => x.id !== id);
+    toast(s ? `${s.n} deleted` : 'Deleted');
+  },
+  ncolor: ({ v }) => { if (v) { state.newColor = v; render(); } },
+  nicon: ({ v }) => { if (v) { state.newIcon = v; render(); } },
+  addact: () => {
+    const n = (state.newName || '').trim();
+    if (!n) { toast('Enter a name'); return; }
+    state.acts.push({ id: 'a' + Date.now(), n, c: state.newColor, i: state.newIcon, subs: [] });
+    state.newName = '';
+    render();
+  },
+  delact: ({ id }) => {
+    if (!id) return;
+    if (state.acts.length <= 1) { toast('Add another activity first'); return; }
+    const nm = actOf(id).n;
+    state.acts = state.acts.filter(x => x.id !== id);
+    delete state.goals[id];
+    if (state.timerAct === id) state.timerAct = state.acts[0]?.id ?? 'work';
+    toast(`${nm} deleted`);
+  }
+};
+
+/* ---------- timeline range selection ---------- */
+interface Drag { col: HTMLElement; track: string; a: number; s: number; e: number }
+let drag: Drag | null = null;
+let suppress = false;
+
+const minAt = (col: HTMLElement, y: number): number => {
+  const r = col.getBoundingClientRect();
+  return Math.max(D0, Math.min(D1 - 10, D0 + Math.floor((y - r.top) / PX) * 10));
+};
+
+function drawSel(): void {
+  if (!drag) return;
+  let el = drag.col.querySelector('.sel') as HTMLElement | null;
+  if (!el) {
+    el = document.createElement('div');
+    el.className = 'sel';
+    drag.col.appendChild(el);
+  }
+  el.style.top = ((drag.s - D0) / 10) * PX + 'px';
+  el.style.height = ((drag.e - drag.s) / 10) * PX + 'px';
+}
+
+function colClick(ev: Event): void {
+  if (suppress) return;
+  const col = (ev.target as Element | null)?.closest?.('.col') as HTMLElement | null;
+  if (!col) return;
+  const m = minAt(col, (ev as MouseEvent).clientY);
+  openSheet({ track: col.dataset.track as 'plan' | 'actual', start: m, end: Math.min(D1, m + 30) });
+}
+
+function dispatch(el: Element, ev: Event): void {
+  const t = el as HTMLElement;
+  const key = t.dataset.a;
+  const handler = ACTIONS[key as Action] as Handler | undefined;
+  if (!handler || !key) { colClick(ev); return; }
+  handler({
+    v: t.dataset.v ?? null,
+    id: t.dataset.id ?? null,
+    act: t.dataset.act ?? null,
+    el: t,
+    ev
+  });
+}
+
+/* ---------- import helper ---------- */
+export function importBackup(file: File): void {
+  const fr = new FileReader();
+  fr.onload = () => {
+    try {
+      const data = parseBackup(String(fr.result));
+      state.acts = data.acts;
+      state.blocks = data.blocks;
+      state.notes = data.notes;
+      state.closed = data.closed;
+      state.goals = data.goals;
+      state.timer = data.timer && data.timer.day === TODAY() ? data.timer : null;
+      if (data.timerAct) state.timerAct = data.timerAct;
+      state.corrupted = null;
+      saveData(collect(state));
+      toast('Backup imported');
+      render();
+    } catch (e) {
+      if (e instanceof DataError) {
+        toast(e.message);
+        if (state.corrupted) state.corrupted = e.message;
+      } else {
+        toast('Invalid backup file');
+      }
+      if (state.corrupted) render();
+    }
+  };
+  fr.readAsText(file);
+}
+
+/** Wire all listeners once from main.ts. */
+export function initActions(app: HTMLElement): void {
+  document.addEventListener('click', e => {
+    const t = (e.target as Element | null)?.closest('[data-a]');
+    if (!t) { colClick(e); return; }
+    dispatch(t, e);
+  });
+
+  document.addEventListener('input', e => {
+    const el = e.target as HTMLInputElement | HTMLTextAreaElement;
+    if (el.id === 'sh-name' && state.sheet) state.sheet.name = el.value;
+    else if (el.id === 'cl-note') { state.notes[state.day] = el.value; flushSave(collect(state)); }
+    else if (el.id === 'na-name') state.newName = el.value;
+  });
+
+  document.addEventListener('change', e => {
+    const el = e.target as HTMLInputElement;
+    const id = el.id, v = el.value;
+    if (id === 'impfile' && el.files && el.files[0]) {
+      const f = el.files[0];
+      el.value = '';
+      importBackup(f);
+      return;
+    }
+    if (id === 'sh-start' && v && state.sheet) {
+      state.sheet.start = toMin(v);
+      if (state.sheet.end <= state.sheet.start) state.sheet.end = Math.min(1440, state.sheet.start + 30);
+      render();
+    } else if (id === 'sh-end' && v && state.sheet) {
+      state.sheet.end = v === '00:00' ? 1440 : toMin(v);
+    } else if (id === 'pc-start') state.custom.start = v;
+    else if (id === 'pc-end') state.custom.end = v;
+    else if (id?.startsWith('goal-')) {
+      const k = id.slice(5);
+      const n = parseFloat(v);
+      if (n > 0) state.goals[k] = n;
+      else delete state.goals[k];
+      render();
+    }
+  });
+
+  app.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'touch' || e.button !== 0) return;
+    const col = (e.target as Element | null)?.closest?.('.col') as HTMLElement | null;
+    if (!col || (e.target as Element)?.closest?.('.blk')) return;
+    const m = minAt(col, e.clientY);
+    drag = { col, track: col.dataset.track ?? 'plan', a: m, s: m, e: m + 10 };
+    col.setPointerCapture(e.pointerId);
+    drawSel();
+  });
+
+  app.addEventListener('pointermove', e => {
+    if (!drag) return;
+    const m = minAt(drag.col, e.clientY);
+    drag.s = Math.min(drag.a, m);
+    drag.e = Math.max(drag.a, m) + 10;
+    drawSel();
+  });
+
+  app.addEventListener('pointerup', () => {
+    if (!drag) return;
+    const d = drag;
+    drag = null;
+    suppress = true;
+    setTimeout(() => { suppress = false; }, 0);
+    openSheet({
+      track: d.track as 'plan' | 'actual',
+      start: d.s,
+      end: Math.min(d.e, D1),
+      act: d.track === 'actual' ? (state.timerAct || state.acts[0]?.id || 'work') : (state.acts[0]?.id ?? 'work')
+    });
+  });
+}

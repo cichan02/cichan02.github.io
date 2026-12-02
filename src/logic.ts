@@ -1,0 +1,142 @@
+import { D0, D1 } from './constants';
+import { daysBetween, lastDays, shift, TODAY, weekStartOf, dkey, pad } from './dates';
+import type { Block, DonutItem, Period, StatsResult, Timer, Track } from './types';
+
+let counter = 0;
+
+/** Collision-safe id for new blocks. */
+export const uid = (): string =>
+  'b' + Date.now().toString(36) + (++counter).toString(36) + Math.random().toString(36).slice(2, 6);
+
+/** Build a Block, omitting optional fields instead of storing `undefined`. */
+export function mkBlock(
+  base: { id?: string; track: Block['track']; day: string; start: number; end: number; act: string },
+  extra?: { sub?: string | null; name?: string; status?: Block['status'] }
+): Block {
+  const b: Block = { id: base.id ?? uid(), track: base.track, day: base.day, start: base.start, end: base.end, act: base.act };
+  if (extra?.sub) b.sub = extra.sub;
+  if (extra?.name) b.name = extra.name;
+  if (extra?.status) b.status = extra.status;
+  return b;
+}
+
+const ov = (a1: number, a2: number, b1: number, b2: number): number =>
+  Math.max(0, Math.min(a2, b2) - Math.max(a1, b1));
+
+/**
+ * Insert a block, trimming/splitting any overlapping blocks on the same
+ * track and day. Pure: returns a new array, does not mutate `blocks`.
+ */
+export const place = (blocks: Block[], b: Block): Block[] => {
+  const out: Block[] = [];
+  for (const o of blocks) {
+    if (o.track !== b.track || o.day !== b.day || o.id === b.id || o.end <= b.start || o.start >= b.end) {
+      out.push(o);
+      continue;
+    }
+    if (o.start < b.start) out.push({ ...o, end: b.start });
+    if (o.end > b.end) out.push({ ...o, id: uid(), start: b.end });
+  }
+  out.push(b);
+  return out;
+};
+
+/** The block currently being recorded by a running timer. */
+export const liveBlock = (timer: Timer, minuteNow: number): Block => {
+  const start = Math.max(D0, Math.floor(timer.startMin / 10) * 10);
+  const end = Math.min(D1, Math.max(start + 10, Math.ceil(minuteNow / 10) * 10));
+  return { id: 'live', track: 'actual', day: timer.day, start, end, act: timer.act, live: true };
+};
+
+const minuteOfDay = (): number => {
+  const d = new Date();
+  return d.getHours() * 60 + d.getMinutes();
+};
+
+/** Blocks of one day and track, sorted by start; includes the live timer block. */
+export const getBlocks = (blocks: Block[], day: string, track: Track, timer: Timer | null): Block[] => {
+  const out = blocks.filter(b => b.day === day && b.track === track);
+  if (track === 'actual' && timer && timer.day === day) out.push(liveBlock(timer, minuteOfDay()));
+  return out.sort((a, b) => a.start - b.start);
+};
+
+/** Plan/actual totals per activity plus overall match, across `days`. */
+export const stats = (blocks: Block[], timer: Timer | null, days: string[]): StatsResult => {
+  const P: Record<string, number> = {}, A: Record<string, number> = {};
+  let plan = 0, act = 0, match = 0;
+  for (const d of days) {
+    const ps = getBlocks(blocks, d, 'plan', timer);
+    const as = getBlocks(blocks, d, 'actual', timer);
+    for (const p of ps) {
+      const dur = p.end - p.start;
+      P[p.act] = (P[p.act] ?? 0) + dur;
+      plan += dur;
+      for (const a of as) if (a.act === p.act) match += ov(p.start, p.end, a.start, a.end);
+    }
+    for (const a of as) {
+      const dur = a.end - a.start;
+      A[a.act] = (A[a.act] ?? 0) + dur;
+      act += dur;
+    }
+  }
+  return { P, A, plan, act, match };
+};
+
+/** Match minutes for a single activity over `days`. */
+export const ovAct = (blocks: Block[], timer: Timer | null, days: string[], actId: string): number => {
+  let m = 0;
+  for (const d of days) {
+    const ps = getBlocks(blocks, d, 'plan', timer).filter(p => p.act === actId);
+    const as = getBlocks(blocks, d, 'actual', timer).filter(a => a.act === actId);
+    for (const p of ps) for (const a of as) m += ov(p.start, p.end, a.start, a.end);
+  }
+  return m;
+};
+
+/** Per-day totals for calendar dots: {pm, am, P, A}. */
+export const calInfo = (
+  blocks: Block[]
+): Record<string, { pm: number; am: number; P: Record<string, number>; A: Record<string, number> }> => {
+  const map: Record<string, { pm: number; am: number; P: Record<string, number>; A: Record<string, number> }> = {};
+  for (const b of blocks) {
+    const o = map[b.day] ?? (map[b.day] = { pm: 0, am: 0, P: {}, A: {} });
+    const dur = b.end - b.start;
+    if (b.track === 'plan') {
+      o.pm += dur;
+      o.P[b.act] = (o.P[b.act] ?? 0) + dur;
+    } else {
+      o.am += dur;
+      o.A[b.act] = (o.A[b.act] ?? 0) + dur;
+    }
+  }
+  return map;
+};
+
+/** Id of the activity with the largest total in the map, or null. */
+export const domC = (M: Record<string, number>): string | null => {
+  let best: string | null = null, v = 0;
+  for (const k in M) if (M[k] !== undefined && M[k] > v) { v = M[k]; best = k; }
+  return best;
+};
+
+export const adherence = (st: StatsResult): DonutItem[] => [
+  { l: 'On plan', v: st.match, c: 'var(--good)' },
+  { l: 'Missed', v: Math.max(0, st.plan - st.match), c: 'var(--bad)' },
+  { l: 'Unplanned', v: Math.max(0, st.act - st.match), c: 'var(--grey)' }
+];
+
+/** Days of the selected report period. */
+export const periodDays = (blocks: Block[], p: Period): string[] => {
+  if (p.t === 'day') return [p.day];
+  if (p.t === 'week') {
+    const s = weekStartOf(p.day);
+    return daysBetween(s, shift(s, 6));
+  }
+  if (p.t === 'month') return daysBetween(`${p.y}-${pad(p.m + 1)}-01`, dkey(new Date(p.y, p.m + 1, 0)));
+  if (p.t === 'year') return daysBetween(`${p.y}-01-01`, `${p.y}-12-31`);
+  if (p.t === 'range') return lastDays(TODAY(), p.n);
+  if (p.t === 'custom') return daysBetween(p.start, p.end);
+  const ds = [...new Set(blocks.map(b => b.day))].sort();
+  const first = ds[0];
+  return first && ds.length ? daysBetween(first, ds[ds.length - 1] ?? first) : [];
+};

@@ -1,0 +1,154 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import {
+  flushSave,
+  loadData,
+  makeBackup,
+  parseBackup,
+  SKEY,
+  LEGACY_KEY,
+  saveData,
+  scheduleSave,
+  validate,
+  DataError
+} from '../src/storage';
+import { state } from '../src/state';
+import type { AppData } from '../src/types';
+
+const data = (over: Partial<AppData> = {}): AppData => ({
+  schemaVersion: 2,
+  acts: [{ id: 'work', n: 'Work', c: '#3B7BF6', i: 'work', subs: [] }],
+  blocks: [{ id: 'b1', track: 'plan', day: '2026-01-05', start: 480, end: 540, act: 'work' }],
+  notes: { '2026-01-05': 'ok' },
+  closed: { '2026-01-05': true },
+  goals: { work: 3 },
+  timer: null,
+  timerAct: 'work',
+  ...over
+});
+
+beforeEach(() => {
+  localStorage.clear();
+});
+
+describe('saveData / loadData roundtrip', () => {
+  it('restores exactly what was saved', () => {
+    const d = data();
+    expect(saveData(d)).toBe(true);
+    const res = loadData();
+    expect(res.error).toBeNull();
+    expect(res.data).toEqual(d);
+  });
+
+  it('returns null data on an empty store', () => {
+    const res = loadData();
+    expect(res.data).toBeNull();
+    expect(res.error).toBeNull();
+  });
+});
+
+describe('legacy doubleDay_v1 migration', () => {
+  it('picks up the old flat payload when the new key is absent', () => {
+    localStorage.setItem(LEGACY_KEY, JSON.stringify({
+      acts: data().acts,
+      blocks: data().blocks,
+      notes: {},
+      closed: {},
+      goals: {},
+      timer: null,
+      timerAct: 'work'
+    }));
+    const res = loadData();
+    expect(res.error).toBeNull();
+    expect(res.data?.blocks).toHaveLength(1);
+    expect(res.data?.schemaVersion).toBe(2);
+  });
+
+  it('prefers the new key over the legacy key', () => {
+    saveData(data({ notes: { '2026-01-05': 'new' } }));
+    localStorage.setItem(LEGACY_KEY, JSON.stringify(data({ notes: { '2026-01-05': 'old' } })));
+    expect(loadData().data?.notes['2026-01-05']).toBe('new');
+  });
+});
+
+describe('validation', () => {
+  it('rejects corrupted data without touching storage', () => {
+    localStorage.setItem(SKEY, JSON.stringify({ schemaVersion: 2, acts: 'oops', blocks: [] }));
+    const before = localStorage.getItem(SKEY);
+    const res = loadData();
+    expect(res.data).toBeNull();
+    expect(res.error).toMatch(/acts/);
+    expect(localStorage.getItem(SKEY)).toBe(before);
+  });
+
+  it('rejects unknown schemaVersion', () => {
+    expect(() => validate({ schemaVersion: 99, acts: [], blocks: [] })).toThrow(DataError);
+  });
+
+  it('rejects bad block ranges and dates', () => {
+    const bad = (b: unknown): AppData => data({ blocks: b as AppData['blocks'] });
+    expect(() => validate(bad([{ id: 'x', track: 'plan', day: '2026-13-01', start: 0, end: 10, act: 'work' }]))).toThrow(DataError);
+    expect(() => validate(bad([{ id: 'x', track: 'plan', day: '2026-01-01', start: 600, end: 600, act: 'work' }]))).toThrow(DataError);
+    expect(() => validate(bad([{ id: 'x', track: 'banana', day: '2026-01-01', start: 0, end: 10, act: 'work' }]))).toThrow(DataError);
+  });
+
+  it('accepts the legacy payload without schemaVersion', () => {
+    const legacy = data();
+    delete (legacy as Partial<AppData>).schemaVersion;
+    expect(() => validate(legacy)).not.toThrow();
+  });
+});
+
+describe('backups', () => {
+  it('parses the current nested format', () => {
+    const file = makeBackup(state);
+    const parsed = parseBackup(JSON.stringify(file));
+    expect(parsed.blocks).toEqual(state.blocks);
+  });
+
+  it('parses the legacy flat format from the old app', () => {
+    const flat = {
+      app: 'double-day',
+      exportedAt: '2026-01-01T00:00:00.000Z',
+      acts: data().acts,
+      blocks: data().blocks,
+      notes: {},
+      closed: {},
+      goals: {}
+    };
+    const parsed = parseBackup(JSON.stringify(flat));
+    expect(parsed.acts).toHaveLength(1);
+    expect(parsed.blocks[0]?.id).toBe('b1');
+  });
+
+  it('rejects foreign or broken files', () => {
+    expect(() => parseBackup('{"app":"other"}')).toThrow(DataError);
+    expect(() => parseBackup('not json')).toThrow(DataError);
+    expect(() => parseBackup('{"app":"double-day","data":{"acts":"nope"}}')).toThrow(DataError);
+  });
+});
+
+describe('debounced save', () => {
+  it('flushSave writes immediately', () => {
+    flushSave(data({ timerAct: 'study' }));
+    expect(loadData().data?.timerAct).toBe('study');
+  });
+
+  it('scheduleSave writes after the debounce window', () => {
+    viUseTimers(() => {
+      scheduleSave(data({ timerAct: 'sport' }));
+      expect(loadData().data?.timerAct).not.toBe('sport');
+      viAdvance(1000);
+      expect(loadData().data?.timerAct).toBe('sport');
+    });
+  });
+});
+
+/* tiny timer helpers over vitest's fake timers */
+import { vi } from 'vitest';
+function viUseTimers(fn: () => void): void {
+  vi.useFakeTimers();
+  try { fn(); } finally { vi.useRealTimers(); }
+}
+function viAdvance(ms: number): void {
+  vi.advanceTimersByTime(ms);
+}
