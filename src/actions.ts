@@ -1,5 +1,5 @@
 import { D0, D1, PX } from './constants';
-import { dkey, hm, nowMin, shift, toMin, TODAY } from './dates';
+import { dkey, fmt, hm, nowMin, shift, toMin, TODAY } from './dates';
 import { iconKeys } from './icons';
 import { liveBlock, mkBlock, place } from './logic';
 import { actOf, state } from './state';
@@ -420,8 +420,15 @@ export function initActions(app: HTMLElement): void {
     }
     if (id === 'sh-start' && v && state.sheet) {
       state.sheet.start = toMin(v);
-      if (state.sheet.end <= state.sheet.start) state.sheet.end = Math.min(1440, state.sheet.start + 30);
-      render();
+      // Auto-adjust End when it no longer follows Start, but do it in place:
+      // a full render() would rebuild the sheet and kick out the open
+      // native time picker (the End handler never re-renders, that's why
+      // its picker works).
+      if (state.sheet.end <= state.sheet.start) {
+        state.sheet.end = Math.min(1440, state.sheet.start + 30);
+        const endInput = document.getElementById('sh-end') as HTMLInputElement | null;
+        if (endInput) endInput.value = fmt(state.sheet.end);
+      }
     } else if (id === 'sh-end' && v && state.sheet) {
       state.sheet.end = v === '00:00' ? 1440 : toMin(v);
     } else if (id === 'pc-start') state.custom.start = v;
