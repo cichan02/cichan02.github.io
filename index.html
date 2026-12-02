@@ -591,8 +591,9 @@ function reviewView() {
   const yearChips = () => { const out = []; for (let y = firstYear; y <= cur.getFullYear(); y++) out.push([String(y), { t: 'year', y }]); return out; };
   const p = state.period;
   let quick;
-  if (p.t === 'year') quick = yearChips();
-  else if (p.t === 'day' || p.t === 'week' || p.t === 'month') {
+  if (p.t === 'month') quick = Array.from({ length: 12 }, (_, m) => [new Intl.DateTimeFormat('en', { month: 'long' }).format(new Date(p.y, m, 1)), { t: 'month', y: p.y, m }]);
+  else if (p.t === 'year') quick = yearChips();
+  else if (p.t === 'day' || p.t === 'week') {
     const lm = new Date(cur.getFullYear(), cur.getMonth() - 1, 15), nm = new Date(cur.getFullYear(), cur.getMonth() + 1, 15);
     quick = [
       ['Yesterday', { t: 'day', day: shift(TODAY(), -1) }], ['Today', { t: 'day', day: TODAY() }], ['Tomorrow', { t: 'day', day: shift(TODAY(), 1) }],
