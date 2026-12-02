@@ -1,4 +1,5 @@
-import type { Activity, AppData, BackupFile, Block, State, SubActivity, Timer, Track } from './types';
+import type { Activity, AppData, BackupFile, Block, Period, State, SubActivity, Timer, Track } from './types';
+import { TODAY } from './dates';
 
 export const SKEY = 'doubleDay_v2';
 export const LEGACY_KEY = 'doubleDay_v1';
@@ -66,6 +67,35 @@ function validateTimer(raw: unknown): Timer | null {
   return { act: raw.act, day: raw.day, startMin: raw.startMin, startTs: raw.startTs };
 }
 
+/** Memorized Report period; absent in legacy payloads → weekly default. */
+function validatePeriod(raw: unknown): Period {
+  if (raw === undefined || raw === null) return { t: 'week', day: TODAY() };
+  if (!isObj(raw)) throw new DataError('period: expected an object');
+  switch (raw.t) {
+    case 'day':
+    case 'week':
+      if (isDay(raw.day)) return raw.t === 'day' ? { t: 'day', day: raw.day } : { t: 'week', day: raw.day };
+      break;
+    case 'month':
+      if (typeof raw.y === 'number' && typeof raw.m === 'number' && raw.m >= 0 && raw.m <= 11 && Number.isInteger(raw.y)) {
+        return { t: 'month', y: raw.y, m: raw.m };
+      }
+      break;
+    case 'year':
+      if (typeof raw.y === 'number' && Number.isInteger(raw.y)) return { t: 'year', y: raw.y };
+      break;
+    case 'range':
+      if (typeof raw.n === 'number' && Number.isFinite(raw.n) && raw.n > 0) return { t: 'range', n: raw.n };
+      break;
+    case 'custom':
+      if (isDay(raw.start) && isDay(raw.end)) return { t: 'custom', start: raw.start, end: raw.end };
+      break;
+    case 'all':
+      return { t: 'all' };
+  }
+  throw new DataError('period: invalid shape');
+}
+
 /**
  * Validate a parsed payload (schemaVersion 1 or 2). Throws DataError on any
  * structural problem so callers can refuse to overwrite the store.
@@ -113,7 +143,9 @@ export function validate(raw: unknown): AppData {
     closed,
     goals,
     timer: validateTimer(raw.timer),
-    timerAct: typeof raw.timerAct === 'string' ? raw.timerAct : (acts[0]?.id ?? 'work')
+    timerAct: typeof raw.timerAct === 'string' ? raw.timerAct : (acts[0]?.id ?? 'work'),
+    period: validatePeriod(raw.period),
+    rmode: raw.rmode === 'compare' ? 'compare' : 'breakdown'
   };
 }
 
@@ -181,7 +213,9 @@ export function collect(state: State): AppData {
     closed: state.closed,
     goals: state.goals,
     timer: state.timer,
-    timerAct: state.timerAct
+    timerAct: state.timerAct,
+    period: state.period,
+    rmode: state.rmode
   };
 }
 

@@ -21,6 +21,9 @@ if (res.error) {
   // A timer from another day is stale; drop it instead of resuming.
   state.timer = d.timer && d.timer.day === TODAY() ? d.timer : null;
   if (d.timerAct && d.acts.some(a => a.id === d.timerAct)) state.timerAct = d.timerAct;
+  // Memorized Report tab selection.
+  state.period = d.period;
+  state.rmode = d.rmode;
 }
 
 /* Best-effort persistence: ask the browser to keep our storage. */

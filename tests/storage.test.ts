@@ -32,6 +32,8 @@ const data = (over: Partial<AppData> = {}): AppData => ({
   goals: { work: 3 },
   timer: null,
   timerAct: 'work',
+  period: { t: 'week', day: '2026-01-05' },
+  rmode: 'breakdown',
   ...over
 });
 
@@ -104,6 +106,30 @@ describe('validation', () => {
     const legacy = data();
     delete (legacy as Partial<AppData>).schemaVersion;
     expect(() => validate(legacy)).not.toThrow();
+  });
+
+  it('defaults a missing period to the current week (legacy payloads)', () => {
+    const legacy = data();
+    delete (legacy as Partial<AppData>).period;
+    const res = validate(legacy);
+    expect(res.period.t).toBe('week');
+  });
+
+  it('memorizes the chosen report period and mode', () => {
+    const chosen = data({ period: { t: 'month', y: 2026, m: 6 }, rmode: 'compare' });
+    saveData(chosen);
+    const res = loadData();
+    expect(res.data?.period).toEqual({ t: 'month', y: 2026, m: 6 });
+    expect(res.data?.rmode).toBe('compare');
+  });
+
+  it('rejects malformed period values without touching storage', () => {
+    localStorage.setItem(SKEY, JSON.stringify(data({ period: { t: 'banana' } as unknown as AppData['period'] })));
+    const before = localStorage.getItem(SKEY);
+    const res = loadData();
+    expect(res.data).toBeNull();
+    expect(res.error).toMatch(/period/);
+    expect(localStorage.getItem(SKEY)).toBe(before);
   });
 });
 

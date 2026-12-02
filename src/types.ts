@@ -38,6 +38,8 @@ export interface Timer {
   startTs: number;
 }
 
+export type RMode = 'breakdown' | 'compare';
+
 export type Period =
   | { t: 'day'; day: string }
   | { t: 'week'; day: string }
@@ -89,6 +91,10 @@ export interface AppData {
   goals: GoalMap;
   timer: Timer | null;
   timerAct: string;
+  /** Last period chosen in the Report tab (memorized across reloads). */
+  period: Period;
+  /** Last Report tab mode: breakdown or compare. */
+  rmode: RMode;
 }
 
 export interface BackupFile {
