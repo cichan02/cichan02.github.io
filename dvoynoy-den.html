@@ -589,15 +589,19 @@ function reviewView() {
   const wk2 = d => new Intl.DateTimeFormat('en', { day: 'numeric', month: 'short' }).format(parseKey(d));
   const enc = p => p.t === 'day' ? 'd:' + p.day : p.t === 'week' ? 'w:' + p.day : p.t === 'month' ? 'm:' + p.y + '-' + pad(p.m + 1) : p.t === 'year' ? 'y:' + p.y : 'r' + p.n;
   const firstYear = state.blocks.length ? +state.blocks.reduce((m, b) => b.day < m ? b.day : m, state.blocks[0].day).slice(0, 4) : cur.getFullYear();
-  const mn = m => new Intl.DateTimeFormat('en', { month: 'long' }).format(new Date(2026, m, 1));
   const yearChips = () => { const out = []; for (let y = firstYear; y <= cur.getFullYear(); y++) out.push([String(y), { t: 'year', y }]); return out; };
   const p = state.period;
   let quick;
-  if (p.t === 'month') quick = Array.from({ length: 12 }, (_, m) => [mn(m), { t: 'month', y: p.y, m }]);
-  else if (p.t === 'year') quick = yearChips();
-  else if (p.t === 'day') {
-    const d = parseKey(p.day), dim = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
-    quick = Array.from({ length: dim }, (_, i) => [String(i + 1), { t: 'day', day: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(i + 1)}` }]);
+  if (p.t === 'year') quick = yearChips();
+  else if (p.t === 'day' || p.t === 'week' || p.t === 'month') {
+    const lm = new Date(cur.getFullYear(), cur.getMonth() - 1, 15), nm = new Date(cur.getFullYear(), cur.getMonth() + 1, 15);
+    quick = [
+      ['Yesterday', { t: 'day', day: shift(TODAY(), -1) }], ['Today', { t: 'day', day: TODAY() }], ['Tomorrow', { t: 'day', day: shift(TODAY(), 1) }],
+      ['Last Week', { t: 'week', day: shift(TODAY(), -7) }], ['This Week', { t: 'week', day: TODAY() }], ['Next Week', { t: 'week', day: shift(TODAY(), 7) }],
+      ['Last Month', { t: 'month', y: lm.getFullYear(), m: lm.getMonth() }],
+      ['This Month', { t: 'month', y: cur.getFullYear(), m: cur.getMonth() }],
+      ['Next Month', { t: 'month', y: nm.getFullYear(), m: nm.getMonth() }]
+    ];
   } else if (p.t === 'week') {
     const y = parseKey(p.day).getFullYear();
     const weeks = [...new Set(Object.keys(calInfo()).filter(dd => dd.startsWith(String(y))).map(weekStartOf))].sort();
@@ -706,14 +710,14 @@ function periodSheet() {
   let body = '';
   if (state.psec === 'cur') {
     const mStr = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
-    [['Today', 'd:' + todayK, { t: 'day', day: todayK }],
-     ['Yesterday', 'd:' + shift(todayK, -1), { t: 'day', day: shift(todayK, -1) }],
+    [['Yesterday', 'd:' + shift(todayK, -1), { t: 'day', day: shift(todayK, -1) }],
+     ['Today', 'd:' + todayK, { t: 'day', day: todayK }],
      ['Tomorrow', 'd:' + shift(todayK, 1), { t: 'day', day: shift(todayK, 1) }],
-     ['This Week', 'w:' + todayK, { t: 'week', day: todayK }],
      ['Last Week', 'w:' + shift(todayK, -7), { t: 'week', day: shift(todayK, -7) }],
+     ['This Week', 'w:' + todayK, { t: 'week', day: todayK }],
      ['Next Week', 'w:' + shift(todayK, 7), { t: 'week', day: shift(todayK, 7) }],
-     ['This Month', 'm:' + now.getFullYear() + '-' + pad(now.getMonth() + 1), { t: 'month', y: now.getFullYear(), m: now.getMonth() }],
      ['Last Month', 'm:' + mStr(new Date(now.getFullYear(), now.getMonth() - 1, 15)), { t: 'month', y: new Date(now.getFullYear(), now.getMonth() - 1, 15).getFullYear(), m: new Date(now.getFullYear(), now.getMonth() - 1, 15).getMonth() }],
+     ['This Month', 'm:' + now.getFullYear() + '-' + pad(now.getMonth() + 1), { t: 'month', y: now.getFullYear(), m: now.getMonth() }],
      ['Next Month', 'm:' + mStr(new Date(now.getFullYear(), now.getMonth() + 1, 15)), { t: 'month', y: new Date(now.getFullYear(), now.getMonth() + 1, 15).getFullYear(), m: new Date(now.getFullYear(), now.getMonth() + 1, 15).getMonth() }]
     ].forEach(([l, v, p]) => { body += sel(l, v, periodIs(p)); });
   }
