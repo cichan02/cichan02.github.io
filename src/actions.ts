@@ -16,7 +16,7 @@ type Action =
   | 'pgomonth' | 'pmonthback' | 'pgoweek' | 'pweekback' | 'pcapply' | 'pper'
   | 'repprev' | 'repnext'
   | 'edit' | 'aspl' | 'adj' | 'skip'
-  | 'pomact' | 'pomdur' | 'pomstart' | 'pomstop' | 'shdone'
+  | 'pomact' | 'pomdur' | 'pomstart' | 'pomstop'
   | 'shclose' | 'shtrack' | 'shact' | 'shsub' | 'shdel' | 'shsave'
   | 'close' | 'clclose' | 'clsave'
   | 'expdata' | 'resetall'
@@ -268,27 +268,6 @@ const ACTIONS: Record<Action, Handler> = {
     if (!state.sheet) return;
     state.blocks = state.blocks.filter(b => b.id !== state.sheet?.id);
     state.sheet = null;
-    render();
-  },
-  shdone: () => {
-    const s = state.sheet;
-    if (!s || !s.id) return;
-    if (!(s.start >= D0 && s.end > s.start && s.end <= D1)) {
-      toast('Check the time: from 06:00 to 24:00');
-      return;
-    }
-    // Apply current edits to the plan block, mark it done and duplicate it
-    // into the actual track with the same times.
-    const name = (s.name || '').trim();
-    const plan = mkBlock({ id: s.id, track: 'plan', day: s.day, start: s.start, end: s.end, act: s.act }, { sub: s.sub, name, status: 'done' });
-    state.blocks = place(state.blocks, plan);
-    const extra: { sub?: string | null; name?: string } = { sub: s.sub };
-    if (name) extra.name = name;
-    const b = mkBlock({ track: 'actual', day: s.day, start: s.start, end: s.end, act: s.act }, extra);
-    state.blocks = place(state.blocks, b);
-    state.pop = b.id;
-    state.sheet = null;
-    toast(`Recorded ${hm(s.end - s.start)} as planned`);
     render();
   },
   shsave: () => {
