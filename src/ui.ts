@@ -29,6 +29,14 @@ function corruptedView(): string {
     </div></div>`;
 }
 
+/** Scroll the horizontal `row` so `el` sits in the middle. */
+function centerChip(el: Element | null): void {
+  const row = el?.parentElement;
+  if (!row) return;
+  const rr = row.getBoundingClientRect(), sr = el.getBoundingClientRect();
+  row.scrollLeft = Math.max(0, row.scrollLeft + (sr.left - rr.left) - (rr.width - sr.width) / 2);
+}
+
 export function render(): void {
   const tl0 = document.getElementById('tl');
   if (tl0) state.scroll = tl0.scrollTop;
@@ -55,11 +63,10 @@ export function render(): void {
   scheduleSave(collect(state));
   state.pop = null;
 
-  const qs = document.querySelector('.qrow .qp.on');
-  if (qs?.parentElement) {
-    const row = qs.parentElement, rr = row.getBoundingClientRect(), sr = qs.getBoundingClientRect();
-    row.scrollLeft = Math.max(0, row.scrollLeft + (sr.left - rr.left) - (rr.width - sr.width) / 2);
-  }
+  // Keep the selected chip centered in its horizontal scroll row
+  // (Report quick periods, pomodoro category picker).
+  centerChip(document.querySelector('.qrow .qp.on'));
+  centerChip(document.querySelector('#pomchips .chip.on'));
   const t = document.getElementById('tl');
   if (t) {
     if (state.scroll == null) {

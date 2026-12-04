@@ -44,7 +44,7 @@ export function recordCard(): string {
     ? `<div class="row" style="margin-top:12px"><div><div class="small mute">${p.mode === 'focus' ? 'Focus' : 'Break'} · ${esc(actOf(p.act).n)}</div><div class="clock" id="pomclock">${pomClockText()}</div></div><span class="sp"></span><button class="btn dng" data-a="pomstop">Stop</button></div>`
     : `<div class="row" style="margin-top:12px"><div class="seg" style="flex:1">${[25, 5].map(m => `<button class="${state.pomDur === m ? 'on' : ''}" data-a="pomdur" data-v="${m}">${m === 25 ? 'Focus' : 'Break'} ${m}</button>`).join('')}</div><button class="btn pri" data-a="pomstart">Start</button></div>`;
   return `<div class="card tight"><div class="row" style="margin-bottom:10px"><b>Pomodoro</b><span class="sp"></span><span class="small mute">pick a category to focus on</span></div>
-  <div class="chips">${chips}</div>${pom}</div>`;
+  <div class="chips" id="pomchips">${chips}</div>${pom}</div>`;
 }
 
 function confirmCards(day: string): string {
