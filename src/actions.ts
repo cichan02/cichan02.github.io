@@ -1,6 +1,6 @@
 import { ACT0, D0, D1, PX, SW, UNCAT } from './constants';
 import { dkey, fmt, hm, nowMin, shift, toMin, TODAY } from './dates';
-import { clearSubEntries, countEntries, liveBlock, mkBlock, moveSubEntries, place, trashToUncat } from './logic';
+import { clearSubEntries, countEntries, liveBlock, mkBlock, moveSubEntries, place, reorderActs, trashToUncat } from './logic';
 import { actOf, state } from './state';
 import { collect, flushSave, makeBackup, parseBackup, saveData, DataError } from './storage';
 import { openSheet, render, switchView, toast } from './ui';
@@ -579,12 +579,14 @@ export function initActions(app: HTMLElement): void {
 
   app.addEventListener('pointerdown', e => {
     // Category reorder drag: works for mouse and touch, handle only.
+    // The id lives on the parent .catrow ([data-catrow]), not on the handle.
     const h = (e.target as Element | null)?.closest?.('.dnd') as HTMLElement | null;
-    if (h?.dataset.id) {
+    const row = h?.closest('[data-catrow]') as HTMLElement | null;
+    if (row?.dataset.catrow && h) {
       e.preventDefault();
-      catDrag = { id: h.dataset.id, target: null };
-      h.closest('[data-catrow]')?.classList.add('lift');
-      h.setPointerCapture(e.pointerId);
+      catDrag = { id: row.dataset.catrow, target: null };
+      row.classList.add('lift');
+      try { h.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ }
       return;
     }
     if (e.pointerType === 'touch' || e.button !== 0) return;
@@ -620,14 +622,8 @@ export function initActions(app: HTMLElement): void {
     document.querySelectorAll('[data-catrow].lift,[data-catrow].over').forEach(x => x.classList.remove('lift', 'over'));
     catDrag = null;
     if (target && target !== id) {
-      const from = state.acts.findIndex(a => a.id === id);
-      const to = state.acts.findIndex(a => a.id === target);
-      if (from >= 0 && to >= 0) {
-        const acts = [...state.acts];
-        const moved = acts.splice(from, 1)[0];
-        if (moved) acts.splice(to, 0, moved);
-        state.acts = acts;
-      }
+      const acts = reorderActs(state.acts, id, target);
+      if (acts) state.acts = acts;
     }
     render();
   };

@@ -176,3 +176,17 @@ export const clearSubEntries = (blocks: Block[], subId: string): Block[] =>
 /** Moving a subcategory to another parent rewrites `act` on its entries. */
 export const moveSubEntries = (blocks: Block[], subId: string, fromAct: string, toAct: string): Block[] =>
   blocks.map(b => (b.sub === subId && b.act === fromAct ? { ...b, act: toAct } : b));
+
+/**
+ * Drop-reorder: move item `id` onto the position of `target`.
+ * Returns a new array, or null when the drop is a no-op.
+ */
+export const reorderActs = <T extends { id: string }>(items: T[], id: string, target: string): T[] | null => {
+  const from = items.findIndex(x => x.id === id);
+  const to = items.findIndex(x => x.id === target);
+  if (from < 0 || to < 0 || from === to) return null;
+  const out = [...items];
+  const [moved] = out.splice(from, 1);
+  if (moved) out.splice(to, 0, moved);
+  return out;
+};

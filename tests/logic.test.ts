@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { daysBetween, fmt, parseKey, shift, toMin, weekStartOf, lastDays, hm } from '../src/dates';
-import { getBlocks, liveBlock, mkBlock, periodDays, place, stats, countEntries, trashToUncat, clearSubEntries, moveSubEntries } from '../src/logic';
+import { getBlocks, liveBlock, mkBlock, periodDays, place, stats, countEntries, trashToUncat, clearSubEntries, moveSubEntries, reorderActs } from '../src/logic';
 import { icon, iconKeys } from '../src/icons';
 import { D0 } from '../src/constants';
 import type { Block, Period } from '../src/types';
@@ -281,5 +281,17 @@ describe('category helpers', () => {
     expect(out.find(b => b.id === 'p1')?.act).toBe('food');
     expect(out.find(b => b.id === 'p2')?.act).toBe('food');
     expect(out.find(b => b.id === 'p3')?.act).toBe('food'); // other parents untouched
+  });
+
+  it('reorderActs moves a dropped category onto the target position', () => {
+    const acts = [{ id: 'a' }, { id: 'b' }, { id: 'c' }];
+    // drag first onto last → lands after target
+    expect(reorderActs(acts, 'a', 'c')?.map(x => x.id)).toEqual(['b', 'c', 'a']);
+    // drag last onto first → lands before target
+    expect(reorderActs(acts, 'c', 'a')?.map(x => x.id)).toEqual(['c', 'a', 'b']);
+    // no-ops return null and leave input untouched
+    expect(reorderActs(acts, 'a', 'a')).toBeNull();
+    expect(reorderActs(acts, 'x', 'a')).toBeNull();
+    expect(acts.map(x => x.id)).toEqual(['a', 'b', 'c']);
   });
 });
