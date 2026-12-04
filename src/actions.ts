@@ -79,7 +79,7 @@ export function finalizePomodoro(): void {
 
 /** Editor sheet state with defaults for every field. */
 function mkCatSheet(o: Partial<CatSheet>): CatSheet {
-  return { kind: 'parent', id: null, parent: null, title: '', icon: 'star', color: SW[0] ?? '#3B7BF6', goal: '', arch: false, iconOpen: false, colorOpen: false, ...o };
+  return { kind: 'parent', id: null, parent: null, title: '', icon: 'star', color: SW[0] ?? '#3B7BF6', arch: false, iconOpen: false, colorOpen: false, ...o };
 }
 
 /** "Day is closed" guard: closed days are read-only. */
@@ -344,7 +344,7 @@ const ACTIONS: Record<Action, Handler> = {
   cedit: ({ id }) => {
     const a = state.acts.find(x => x.id === id);
     if (!a) return;
-    state.cs = mkCatSheet({ kind: 'parent', id: a.id, parent: null, title: a.n, icon: a.i, color: a.c, goal: state.goals[a.id] != null ? String(state.goals[a.id]) : '', arch: a.arch });
+    state.cs = mkCatSheet({ kind: 'parent', id: a.id, parent: null, title: a.n, icon: a.i, color: a.c, arch: a.arch });
     state.animSheet = true;
     render();
   },
@@ -389,14 +389,9 @@ const ACTIONS: Record<Action, Handler> = {
         a.i = cs.icon;
         a.c = cs.color;
         a.arch = cs.arch;
-        const g = parseFloat(cs.goal);
-        if (Number.isFinite(g) && g > 0) state.goals[a.id] = g;
-        else delete state.goals[a.id];
       } else {
         const id = 'a' + Date.now();
         state.acts.push({ id, n: title, c: cs.color, i: cs.icon, arch: cs.arch, subs: [] });
-        const g = parseFloat(cs.goal);
-        if (Number.isFinite(g) && g > 0) state.goals[id] = g;
       }
     } else {
       const parent = state.acts.find(x => x.id === cs.parent);
@@ -569,7 +564,6 @@ export function initActions(app: HTMLElement): void {
       return;
     }
     if (id === 'cs-color' && state.cs) { state.cs.color = v; state.cs.colorOpen = false; render(); return; }
-    if (id === 'cs-goal' && state.cs) { state.cs.goal = v; return; }
     if (id === 'sh-start' && v && state.sheet) {
       state.sheet.start = toMin(v);
       // Auto-adjust End when it no longer follows Start, but do it in place:

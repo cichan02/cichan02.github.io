@@ -121,8 +121,6 @@ export interface CatSheet {
   icon: string;
   /** Parent kind only; subcategories inherit the parent's color. */
   color: string;
-  /** Weekly goal in hours, kept as the raw input string. */
-  goal: string;
   arch: boolean;
   iconOpen: boolean;
   colorOpen: boolean;

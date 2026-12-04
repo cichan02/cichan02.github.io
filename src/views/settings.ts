@@ -11,7 +11,7 @@ const GRIP = 'M4 9h16M4 15h16';
 /** Main settings screen: categories drill-down + backup + reset. */
 function settingsMain(): string {
   return `
-  <div class="top"><div><div class="small mute">Data, categories & goals</div><h1>Settings</h1></div></div>
+  <div class="top"><div><div class="small mute">Data & categories</div><h1>Settings</h1></div></div>
   <div class="card lst">
     <button class="mrow" data-a="cats"><span class="mico">${SVG('<rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8M10 12h4"/>')}</span><span class="mnl">Categories</span><span class="sp"></span><span class="chev">${CH(CHEV_R)}</span></button>
   </div>

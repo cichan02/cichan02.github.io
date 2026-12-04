@@ -213,7 +213,6 @@ textarea{resize:vertical;min-height:64px}
 .psplit.top .parrow svg{width:16px;height:16px}
 .ok{color:var(--acc);font-weight:800}
 .cell.s{box-shadow:inset 0 0 0 2px var(--good)}
-.goal{width:60px !important;padding:7px 8px !important;text-align:center;border-radius:12px !important}
 .ring{position:relative;width:48px;height:48px}
 .ring .ico{position:absolute;inset:0;margin:auto;width:24px;height:24px}
 .ring .ico svg{width:13px;height:13px}

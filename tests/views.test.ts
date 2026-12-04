@@ -64,32 +64,31 @@ describe('category editor sheet', () => {
     state.cs = null;
   });
 
-  it('parent editor: has title, icon, colour, goal, archive and usage counter', () => {
-    state.cs = { kind: 'parent', id: 'work', parent: null, title: 'Work', icon: 'work', color: '#3B7BF6', goal: '3', arch: false, iconOpen: false, colorOpen: false };
+  it('parent editor: has title, icon, colour, archive and usage counter', () => {
+    state.cs = { kind: 'parent', id: 'work', parent: null, title: 'Work', icon: 'work', color: '#3B7BF6', arch: false, iconOpen: false, colorOpen: false };
     const html = catEditSheet(false);
     expect(html).toContain('id="cs-title"');
     expect(html).toContain('data-a="csicopen"');
     expect(html).toContain('data-a="cscopen"');
-    expect(html).toContain('id="cs-goal"');
     expect(html).toContain('data-a="csarch"');
     expect(html).toContain('data-a="csdel"');
     expect(html).toContain('Entries: 1');
+    expect(html).not.toContain('id="cs-goal"');
   });
 
   it('sub editor: parent selector, icon, no colour row, inherits parent colour', () => {
     state.acts[0]?.subs.push({ id: 's1', n: 'Snacks', i: 'cart', arch: false });
-    state.cs = { kind: 'sub', id: 's1', parent: 'food', title: 'Snacks', icon: 'cart', color: '', goal: '', arch: false, iconOpen: false, colorOpen: false };
+    state.cs = { kind: 'sub', id: 's1', parent: 'food', title: 'Snacks', icon: 'cart', color: '', arch: false, iconOpen: false, colorOpen: false };
     const html = catEditSheet(false);
     expect(html).toContain('data-a="csmove"');
     expect(html).toContain('id="cs-title"');
     expect(html).not.toContain('data-a="cscopen"');
-    expect(html).not.toContain('id="cs-goal"');
     // sub inherits parent colour (--c:#E26FA6)
     expect(html).toMatch(/--c:#E26FA6/);
   });
 
   it('save button is disabled while the title is empty', () => {
-    state.cs = { kind: 'parent', id: null, parent: null, title: '', icon: 'star', color: SW[0] ?? '#3B7BF6', goal: '', arch: false, iconOpen: false, colorOpen: false };
+    state.cs = { kind: 'parent', id: null, parent: null, title: '', icon: 'star', color: SW[0] ?? '#3B7BF6', arch: false, iconOpen: false, colorOpen: false };
     expect(catEditSheet(false)).toMatch(/class="ib csv off"/);
     if (state.cs) state.cs.title = 'X';
     expect(catEditSheet(false)).toMatch(/class="ib csv"/);
@@ -97,7 +96,7 @@ describe('category editor sheet', () => {
   });
 
   it('icon picker offers filled glyphs without any pack toggle', () => {
-    state.cs = { kind: 'parent', id: null, parent: null, title: 'X', icon: 'heart', color: SW[0] ?? '#3B7BF6', goal: '', arch: false, iconOpen: true, colorOpen: false };
+    state.cs = { kind: 'parent', id: null, parent: null, title: 'X', icon: 'heart', color: SW[0] ?? '#3B7BF6', arch: false, iconOpen: true, colorOpen: false };
     const html = catEditSheet(false);
     expect(html).not.toContain('data-a="cspack"');
     expect(html).toMatch(/class="on" data-a="csicon" data-v="heart"/);
