@@ -51,7 +51,7 @@ export function calendarView(): string {
     ? new Intl.DateTimeFormat('en', { month: 'long', year: 'numeric' }).format(new Date(state.calY, state.calM, 1))
     : String(state.calY);
   return `
-  <div class="top"><div><div class="small mute">All days & years</div><h1>Calendar</h1></div></div>
+  <div class="top"><div><div class="small mute">All days & years</div><h1>Plan</h1></div></div>
   <div class="modes" style="margin-top:2px">
     <button class="mpill${state.calMode === 'month' ? ' on' : ''}" data-a="calmode" data-v="month">${SVG('<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 9.5h17M8 3.5V7M16 3.5V7"/>')}Month</button>
     <button class="mpill${state.calMode === 'year' ? ' on' : ''}" data-a="calmode" data-v="year">${SVG('<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M4 10h16M10 4v16M16 10v10"/>')}Year</button>

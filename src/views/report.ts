@@ -93,8 +93,8 @@ export function reviewView(): string {
     : state.rmode === 'breakdown'
       ? `<div class="card" style="padding-top:22px">${bigDonut(toItems(stAll.A), rcat)}
           <div class="tot"><span>Σ</span><span>${esc(rcat ? actOf(rcat).n : 'All Logged')}</span><b>${esc(hm(st.act))}</b></div>
-          <div class="small mute" style="text-align:right;margin-top:2px">planned ${esc(hm(st.plan))} · on plan ${pct}%${rcat ? ` · <button class="lnk" data-a="rcat" data-v="">all categories</button>` : ''}</div>
-          <div class="small mute" style="text-align:center;margin-top:8px">Tap a segment to focus a category · tap again for all</div>
+          <div class="small mute" style="text-align:right;margin-top:2px">planned ${esc(hm(st.plan))} · on plan ${pct}%</div>
+          <div class="small mute" style="text-align:center;margin-top:8px">Tap a segment to focus a category · tap it again for all</div>
         </div>
         <div class="card">${planFactRows(st, rcat ? 'No entries for this category in this period yet.' : 'No entries in this period yet.')}
           <div class="small mute" style="margin-top:12px">Colored bar — actual, black mark — plan.</div></div>`

@@ -15,7 +15,7 @@ const appEl = document.getElementById('app');
 if (!appEl) throw new Error('#app element missing');
 const app: HTMLElement = appEl;
 
-const TABS: Array<[Tab, string]> = [['today', 'Today'], ['calendar', 'Calendar'], ['report', 'Report'], ['settings', 'Settings']];
+const TABS: Array<[Tab, string]> = [['today', 'Today'], ['calendar', 'Plan'], ['report', 'Report'], ['settings', 'Settings']];
 
 /** Full-screen card shown when stored data failed validation. */
 function corruptedView(): string {

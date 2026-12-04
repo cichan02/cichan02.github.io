@@ -243,8 +243,8 @@ describe('review breakdown segments', () => {
     // other segment stays visible but dimmed
     expect(html).toMatch(/bseg dim" data-a="rcat" data-v="food"/);
     expect(html).toMatch(/class="bseg" data-a="rcat" data-v="work"/);
-    // reset link offered
-    expect(html).toContain('all categories');
+    // no reset link — tapping the focused segment again resets
+    expect(html).not.toContain('all categories');
   });
 });
 
