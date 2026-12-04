@@ -128,7 +128,7 @@ export function periodSheet(): string {
   </div></div>`;
 }
 
-const TRASH = '<path d="M4 7h16M10 4h4M9 7l-.8 13h7.6L15 7M10 11v5M14 11v5"/>';
+const TRASH = '<path d="M4 7h16M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M6 7v13a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7M10 11v6M14 11v6"/>';
 
 /** Category / subcategory editor sheet (create or edit). */
 export function catEditSheet(anim: boolean): string {
