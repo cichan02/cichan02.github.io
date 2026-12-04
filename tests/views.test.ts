@@ -2,7 +2,7 @@ import { describe, expect, it, beforeEach } from 'vitest';
 import { settingsView } from '../src/views/settings';
 import { sheetView, catEditSheet } from '../src/views/sheets';
 import { reviewView } from '../src/views/report';
-import { recordCard } from '../src/views/today';
+import { recordCard, todayView } from '../src/views/today';
 import { TODAY } from '../src/dates';
 import { state } from '../src/state';
 import { SW } from '../src/constants';
@@ -155,6 +155,30 @@ describe('pomodoro category picker', () => {
     const html = recordCard();
     expect(html).toContain('data-id="old"');
     expect(html).toMatch(/class="chip on" style="--c:#8E96A3"/);
+  });
+});
+
+describe('closed day is read-only', () => {
+  beforeEach(() => {
+    state.tab = 'today';
+    state.closed = {};
+    state.timers = {};
+    state.pomodoro = null;
+  });
+
+  it('closed day hides confirm cards and shows the read-only hint', () => {
+    state.day = TODAY();
+    state.blocks = [
+      { id: 'p1', track: 'plan', day: TODAY(), start: 480, end: 540, act: 'work', status: 'done' },
+      { id: 'p2', track: 'plan', day: TODAY(), start: 600, end: 660, act: 'food' } // due, no status
+    ];
+    const openHtml = todayView();
+    expect(openHtml).toContain('data-a="aspl"');
+    expect(openHtml).toContain('Tap a column or drag');
+    state.closed[TODAY()] = true;
+    const closedHtml = todayView();
+    expect(closedHtml).not.toContain('data-a="aspl"');
+    expect(closedHtml).toContain('Day closed — entries are read-only');
   });
 });
 

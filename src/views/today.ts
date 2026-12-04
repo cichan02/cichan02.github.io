@@ -48,6 +48,7 @@ export function recordCard(): string {
 }
 
 function confirmCards(day: string): string {
+  if (state.closed[day]) return ''; // closed day: no confirm prompts
   const n = nowMin();
   const due = getBlocks(state.blocks, day, 'plan', state.timers)
     .filter(p => !p.status && (day < TODAY() || (day === TODAY() && p.end <= n)));
@@ -67,7 +68,7 @@ export function todayView(): string {
     <button class="ib" data-a="prev" aria-label="Previous day">${CH('M15 5l-7 7 7 7')}</button>
     <button class="ib" data-a="next" aria-label="Next day">${CH('M9 5l7 7-7 7')}</button></div>
   ${timeline(d)}
-  <div class="small mute" style="margin:8px 4px 0;text-align:center">Tap a column or drag to select a time range</div>
+  <div class="small mute" style="margin:8px 4px 0;text-align:center">${state.closed[d] ? 'Day closed — entries are read-only' : 'Tap a column or drag to select a time range'}</div>
   ${d === TODAY() ? recordCard() : ''}
   ${confirmCards(d)}
   <div class="row" style="margin-top:12px"><button class="btn pri" data-a="close" style="flex:1;padding:14px;border-radius:16px">${state.closed[d] ? 'Day closed · summary' : 'Close day'}</button></div>`;

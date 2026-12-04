@@ -82,6 +82,13 @@ function mkCatSheet(o: Partial<CatSheet>): CatSheet {
   return { kind: 'parent', id: null, parent: null, title: '', icon: 'star', color: SW[0] ?? '#3B7BF6', goal: '', arch: false, iconOpen: false, colorOpen: false, ...o };
 }
 
+/** "Day is closed" guard: closed days are read-only. */
+const denyClosed = (day: string): boolean => {
+  if (!state.closed[day]) return false;
+  toast('Day is closed — entries are read-only');
+  return true;
+};
+
 /**
  * Exhaustive handler table: the compiler flags any Action without an entry.
  */
@@ -207,11 +214,12 @@ const ACTIONS: Record<Action, Handler> = {
   edit: ({ id }) => {
     if (id === 'live') { toast('Stop the timer to edit this entry'); return; }
     const b = state.blocks.find(x => x.id === id);
-    if (b) openSheet({ ...b });
+    if (!b || denyClosed(b.day)) return;
+    openSheet({ ...b });
   },
   aspl: ({ id }) => {
     const p = state.blocks.find(x => x.id === id);
-    if (!p) return;
+    if (!p || denyClosed(p.day)) return;
     p.status = 'done';
     const extra: { sub?: string | null; name?: string } = { sub: p.sub ?? null };
     if (p.name) extra.name = p.name;
@@ -222,12 +230,13 @@ const ACTIONS: Record<Action, Handler> = {
   },
   adj: ({ id }) => {
     const p = state.blocks.find(x => x.id === id);
-    if (!p) return;
+    if (!p || denyClosed(p.day)) return;
     openSheet({ track: 'actual', day: p.day, start: p.start, end: p.end, act: p.act, sub: p.sub ?? null, name: p.name ?? '', planId: p.id });
   },
   skip: ({ id }) => {
     const p = state.blocks.find(x => x.id === id);
-    if (p) p.status = 'skipped';
+    if (!p || denyClosed(p.day)) return;
+    p.status = 'skipped';
     render();
   },
   pomact: ({ id }) => {
@@ -272,14 +281,14 @@ const ACTIONS: Record<Action, Handler> = {
     if (state.sheet) { state.sheet.sub = id || null; render(); }
   },
   shdel: () => {
-    if (!state.sheet) return;
+    if (!state.sheet || denyClosed(state.sheet.day)) return;
     state.blocks = state.blocks.filter(b => b.id !== state.sheet?.id);
     state.sheet = null;
     render();
   },
   shsave: () => {
     const s = state.sheet;
-    if (!s) return;
+    if (!s || denyClosed(s.day)) return;
     if (!(s.start >= D0 && s.end > s.start && s.end <= D1)) {
       toast('Check the time: from 06:00 to 24:00');
       return;
@@ -477,6 +486,7 @@ function colClick(ev: Event): void {
   if (suppress) return;
   const col = (ev.target as Element | null)?.closest?.('.col') as HTMLElement | null;
   if (!col) return;
+  if (denyClosed(state.day)) return;
   const m = minAt(col, (ev as MouseEvent).clientY);
   openSheet({ track: col.dataset.track as 'plan' | 'actual', start: m, end: Math.min(D1, m + 30) });
 }
@@ -592,6 +602,7 @@ export function initActions(app: HTMLElement): void {
     if (e.pointerType === 'touch' || e.button !== 0) return;
     const col = (e.target as Element | null)?.closest?.('.col') as HTMLElement | null;
     if (!col || (e.target as Element)?.closest?.('.blk')) return;
+    if (state.closed[state.day]) return; // closed day: no drag-select
     const m = minAt(col, e.clientY);
     drag = { col, track: col.dataset.track ?? 'plan', a: m, s: m, e: m + 10 };
     col.setPointerCapture(e.pointerId);
@@ -635,6 +646,7 @@ export function initActions(app: HTMLElement): void {
     drag = null;
     suppress = true;
     setTimeout(() => { suppress = false; }, 0);
+    if (denyClosed(state.day)) return;
     openSheet({
       track: d.track as 'plan' | 'actual',
       start: d.s,
