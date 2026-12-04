@@ -34,7 +34,7 @@ export function sheetView(anim: boolean): string {
     <div class="two"><div><label class="f" for="sh-start">Start</label><input type="time" id="sh-start" step="600" value="${fmt(s.start)}"></div>
     <div><label class="f" for="sh-end">End</label><input type="time" id="sh-end" step="600" value="${s.end >= 1440 ? '00:00' : fmt(s.end)}"></div></div>
     <div class="row" style="margin-top:20px"><button class="btn pri" style="flex:1;padding:14px;border-radius:16px" data-a="shsave">Save</button>${edit ? '<button class="btn dng" style="padding:14px;border-radius:16px" data-a="shdel">Delete</button>' : ''}</div>
-    ${isPlan ? `<div class="row" style="margin-top:8px"><button class="btn pri" style="flex:1;padding:14px;border-radius:16px" data-a="shdone" aria-label="Mark done and record as planned">✓ As planned</button><button class="btn" style="flex:1;padding:14px;border-radius:16px" data-a="shskip" aria-label="Mark as skipped">✕ Skip</button></div>` : ''}</div></div>`;
+    ${isPlan ? `<div class="row" style="margin-top:8px"><button class="btn pri" style="flex:1;padding:14px;border-radius:16px" data-a="shdone" aria-label="Mark done and record as planned">✓ As planned</button><button class="btn" style="flex:1;padding:14px;border-radius:16px" data-a="shadj" aria-label="Log actual with adjustments">✎ Adjust</button><button class="btn" style="flex:1;padding:14px;border-radius:16px" data-a="shskip" aria-label="Mark as skipped">✕ Skip</button></div>` : ''}</div></div>`;
 }
 
 /** Day summary ("Close day") sheet. */

@@ -15,9 +15,9 @@ type Action =
   | 'popen' | 'pclose' | 'rmode' | 'psec' | 'pyear' | 'pmode'
   | 'pgomonth' | 'pmonthback' | 'pgoweek' | 'pweekback' | 'pcapply' | 'pper'
   | 'repprev' | 'repnext' | 'rcat'
-  | 'edit' | 'aspl' | 'skip'
+  | 'edit' | 'aspl' | 'adj' | 'skip'
   | 'pomact' | 'pomdur' | 'pomstart' | 'pomstop'
-  | 'shclose' | 'shtrack' | 'shact' | 'shsub' | 'shdel' | 'shsave' | 'shdone' | 'shskip'
+  | 'shclose' | 'shtrack' | 'shact' | 'shsub' | 'shdel' | 'shsave' | 'shdone' | 'shskip' | 'shadj'
   | 'close' | 'clclose' | 'clsave'
   | 'expdata' | 'resetall'
   | 'cats' | 'catsback' | 'cnew' | 'catx' | 'cedit' | 'snew' | 'sedit'
@@ -234,6 +234,11 @@ const ACTIONS: Record<Action, Handler> = {
     p.status = 'skipped';
     render();
   },
+  adj: ({ id }) => {
+    const p = state.blocks.find(x => x.id === id);
+    if (!p || denyClosed(p.day)) return;
+    openSheet({ track: 'actual', day: p.day, start: p.start, end: p.end, act: p.act, sub: p.sub ?? null, name: p.name ?? '', planId: p.id });
+  },
   pomact: ({ id }) => {
     if (!id || state.pomodoro) return;
     state.pomAct = id;
@@ -308,6 +313,16 @@ const ACTIONS: Record<Action, Handler> = {
     const p = state.blocks.find(x => x.id === s.id);
     if (p) p.status = 'skipped';
     state.sheet = null;
+    render();
+  },
+  // In-sheet "Adjust": turn this sheet into a pre-filled actual entry linked
+  // to the plan — saving it logs the adjusted time and marks the plan done.
+  shadj: () => {
+    const s = state.sheet;
+    if (!s?.id || denyClosed(s.day)) return;
+    const p = state.blocks.find(x => x.id === s.id);
+    if (!p) { state.sheet = null; render(); return; }
+    state.sheet = { id: null, track: 'actual', day: p.day, start: p.start, end: p.end, name: p.name ?? '', act: p.act, sub: p.sub ?? null, planId: p.id };
     render();
   },
   shsave: () => {

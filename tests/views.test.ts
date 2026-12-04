@@ -165,17 +165,56 @@ describe('closed day is read-only', () => {
     state.pomodoro = null;
   });
 
-  it('closed day shows the read-only hint', () => {
+  it('closed day shows no action buttons', () => {
     state.day = TODAY();
     state.blocks = [
       { id: 'p1', track: 'plan', day: TODAY(), start: 480, end: 540, act: 'work', status: 'done' },
       { id: 'p2', track: 'plan', day: TODAY(), start: 600, end: 660, act: 'food' } // unconfirmed
     ];
     const openHtml = todayView();
-    expect(openHtml).toContain('Tap a column or drag');
+    expect(openHtml).toMatch(/data-a="aspl" data-id="p2"/);
     state.closed[TODAY()] = true;
     const closedHtml = todayView();
-    expect(closedHtml).toContain('Day closed — entries are read-only');
+    expect(closedHtml).not.toContain('data-a="aspl"');
+  });
+});
+
+describe('how did the plan go card', () => {
+  beforeEach(() => {
+    state.tab = 'today';
+    state.closed = {};
+    state.timers = {};
+    state.pomodoro = null;
+    state.day = TODAY();
+    state.blocks = [
+      { id: 'p1', track: 'plan', day: TODAY(), start: 480, end: 600, act: 'work' },
+      { id: 'p2', track: 'plan', day: TODAY(), start: 600, end: 660, act: 'food', status: 'done' },
+      { id: 'p3', track: 'plan', day: TODAY(), start: 700, end: 760, act: 'rest', status: 'skipped' }
+    ];
+  });
+
+  it('lists every plan entry of the day with its status', () => {
+    const html = todayView();
+    expect(html).toContain('How did the plan go?');
+    expect(html).toContain('data-id="p1"');
+    expect(html).toContain('data-id="p2"');
+    expect(html).toContain('data-id="p3"');
+    expect(html).toContain('✓ done');
+    expect(html).toContain('✕ skipped');
+  });
+
+  it('unconfirmed entries get buttons on open days, none on closed days', () => {
+    let html = todayView();
+    expect(html).toMatch(/data-a="aspl" data-id="p1"/);
+    expect(html).toMatch(/data-a="adj" data-id="p1"/);
+    expect(html).toMatch(/data-a="skip" data-id="p1"/);
+    // confirmed entries carry no buttons
+    expect(html).not.toContain('data-a="aspl" data-id="p2"');
+    state.closed[TODAY()] = true;
+    html = todayView();
+    expect(html).not.toContain('data-a="aspl"');
+    // entries are still listed on a closed day
+    expect(html).toContain('data-id="p1"');
   });
 });
 
@@ -187,11 +226,13 @@ describe('plan review actions inside the entry sheet', () => {
     state.timers = {};
   });
 
-  it('editing a plan entry offers As planned and Skip', () => {
+  it('editing a plan entry offers As planned, Adjust and Skip', () => {
     state.sheet = { id: 'p1', track: 'plan', day: TODAY(), start: 480, end: 540, name: '', act: 'work', sub: null, planId: null };
     const html = sheetView(false);
     expect(html).toContain('data-a="shdone"');
     expect(html).toContain('✓ As planned');
+    expect(html).toContain('data-a="shadj"');
+    expect(html).toContain('✎ Adjust');
     expect(html).toContain('data-a="shskip"');
     expect(html).toContain('✕ Skip');
     expect(html).toContain('data-a="shsave"');
