@@ -1,6 +1,6 @@
 import { pie, toItems } from '../charts';
 import { daysBetween, fmt, hm, dayTitle, dayDate, parseKey, pad, shift, TODAY, weekStartOf } from '../dates';
-import { icon, iconKeys, ico, X, CH, SVG, splitIcon, joinIcon } from '../icons';
+import { icon, iconKeys, ico, X, CH, SVG } from '../icons';
 import { adherence, calInfo, stats } from '../logic';
 import { actOf, subOf, state } from '../state';
 import { SW, UNCAT } from '../constants';
@@ -139,8 +139,6 @@ export function catEditSheet(anim: boolean): string {
   const title = isParent ? (edit ? 'Category' : 'New category') : (edit ? 'Subcategory' : 'New subcategory');
   const ok = !!(cs.title.trim()) && (isParent || !!cs.parent);
   const color = sheetColor();
-  const icoPack = splitIcon(cs.icon).pack;
-  const icoKey = splitIcon(cs.icon).key;
   // Custom color swatch: valid #rrggbb keeps its value, otherwise palette fallback.
   const inPalette = isParent && SW.includes(cs.color);
   const pickerColor = /^#[0-9a-fA-F]{6}$/.test(cs.color) ? cs.color : SW[0] ?? '#3B7BF6';
@@ -153,8 +151,7 @@ export function catEditSheet(anim: boolean): string {
     <label class="f" for="cs-title">Title</label>
     <input type="text" id="cs-title" value="${esc(cs.title)}" maxlength="24" placeholder="e.g. Reading">
     <button class="crow" data-a="csicopen" aria-label="Choose icon"><span>Icon</span><span class="sp"></span><span class="rico" style="--c:${esc(color)}">${icon(cs.icon)}</span></button>
-    ${cs.iconOpen ? `<div class="seg" style="margin-top:10px"><button class="${icoPack === 'line' ? 'on' : ''}" data-a="cspack" data-v="line">Line</button><button class="${icoPack === 'full' ? 'on' : ''}" data-a="cspack" data-v="full">Modern Full</button></div>
-    <div class="ip" style="--c:${esc(color)}">${iconKeys().map(k => `<button class="${icoKey === k ? 'on' : ''}" data-a="csicon" data-v="${joinIcon(icoPack, k)}" aria-label="Icon ${k}">${icon(joinIcon(icoPack, k))}</button>`).join('')}</div>` : ''}
+    ${cs.iconOpen ? `<div class="ip" style="--c:${esc(color)}">${iconKeys().map(k => `<button class="${cs.icon === k ? 'on' : ''}" data-a="csicon" data-v="${k}" aria-label="Icon ${k}">${icon(k)}</button>`).join('')}</div>` : ''}
     ${isParent ? `<button class="crow" data-a="cscopen" aria-label="Choose colour"><span>Colour</span><span class="sp"></span><span class="cdot" id="cs-dot" style="--c:${esc(color)}"></span></button>
     ${cs.colorOpen ? `<div class="sw">${SW.map(c => `<button style="--c:${c}" class="${cs.color === c ? 'on' : ''}" data-a="cscolor" data-v="${c}" aria-label="Color ${c}"></button>`).join('')}<label class="swc${inPalette ? '' : ' on'}" id="cs-color-sw" style="--c:${esc(pickerColor)}" title="Custom color"><input type="color" id="cs-color" value="${esc(pickerColor)}" aria-label="Custom color"></label></div>` : ''}
     <label class="f" for="cs-goal">Weekly goal, hours</label>

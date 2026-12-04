@@ -21,6 +21,9 @@ const isDay = (v: unknown): v is string => {
   return (y ?? 0) > 1900 && (m ?? 0) >= 1 && (m ?? 0) <= 12 && (d ?? 0) >= 1 && (d ?? 0) <= 31;
 };
 
+/** Icon values from an earlier pack experiment are stored with a "full:" prefix. */
+const normIcon = (v: string): string => (v.startsWith('full:') ? v.slice(5) : v);
+
 function validateActivity(raw: unknown): Activity {
   if (!isObj(raw)) throw new DataError('Activity: expected an object');
   if (typeof raw.id !== 'string' || typeof raw.n !== 'string' ||
@@ -34,10 +37,10 @@ function validateActivity(raw: unknown): Activity {
       if (!isObj(s) || typeof s.id !== 'string' || typeof s.n !== 'string' || typeof s.i !== 'string') {
         throw new DataError('Sub: missing id/name/icon');
       }
-      return { id: s.id, n: s.n, i: s.i, arch: s.arch === true };
+      return { id: s.id, n: s.n, i: normIcon(s.i), arch: s.arch === true };
     });
   }
-  return { id: raw.id, n: raw.n, c: raw.c, i: raw.i, arch: raw.arch === true, subs };
+  return { id: raw.id, n: raw.n, c: raw.c, i: normIcon(raw.i), arch: raw.arch === true, subs };
 }
 
 function validateBlock(raw: unknown): Block {
