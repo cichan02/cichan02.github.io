@@ -14,7 +14,7 @@ type Action =
   | 'prev' | 'next' | 'goto'
   | 'popen' | 'pclose' | 'rmode' | 'psec' | 'pyear' | 'pmode'
   | 'pgomonth' | 'pmonthback' | 'pgoweek' | 'pweekback' | 'pcapply' | 'pper'
-  | 'repprev' | 'repnext'
+  | 'repprev' | 'repnext' | 'rcat'
   | 'edit' | 'aspl' | 'adj' | 'skip'
   | 'pomact' | 'pomdur' | 'pomstart' | 'pomstop'
   | 'shclose' | 'shtrack' | 'shact' | 'shsub' | 'shdel' | 'shsave'
@@ -141,7 +141,7 @@ const ACTIONS: Record<Action, Handler> = {
   },
   pclose: () => { state.psheet = false; render(); },
   rmode: ({ v }) => {
-    if (v === 'breakdown' || v === 'compare') { state.rmode = v; render(); }
+    if (v === 'breakdown' || v === 'compare') { state.rmode = v; state.rcat = null; render(); }
   },
   psec: ({ v }) => { if (v) { state.psec = state.psec === v ? null : v; render(); } },
   pyear: ({ v }) => {
@@ -165,6 +165,7 @@ const ACTIONS: Record<Action, Handler> = {
     if (c.end < c.start) { toast('"From" must be before "To"'); return; }
     state.period = { t: 'custom', start: c.start, end: c.end };
     state.psheet = false;
+    state.rcat = null;
     render();
   },
   pper: ({ v }) => {
@@ -179,6 +180,7 @@ const ACTIONS: Record<Action, Handler> = {
     state.pyear = null;
     state.pmonth = null;
     state.pweek = null;
+    state.rcat = null;
     render();
   },
   repprev: () => {
@@ -195,6 +197,11 @@ const ACTIONS: Record<Action, Handler> = {
     else if (p.t === 'week') p.day = shift(p.day, 7);
     else if (p.t === 'month') { const d = new Date(p.y, p.m + 1, 15); p.y = d.getFullYear(); p.m = d.getMonth(); }
     else if (p.t === 'year') p.y++;
+    render();
+  },
+  // Tap a breakdown segment: focus that category; tapping it again shows all.
+  rcat: ({ v }) => {
+    state.rcat = state.rcat === v || !v ? null : v;
     render();
   },
   edit: ({ id }) => {

@@ -183,6 +183,12 @@ textarea{resize:vertical;min-height:64px}
 .tot{display:flex;align-items:baseline;gap:8px;margin-top:16px;font-size:23px;font-weight:800;letter-spacing:-.02em}
 .tot b{margin-left:auto;color:var(--acc)}
 .dl{font-size:13.5px;font-weight:800;fill:#fff;text-anchor:middle;dominant-baseline:central}
+.dl.dim{opacity:.35}
+/* tappable breakdown segments */
+.bseg{cursor:pointer;transition:opacity .2s}
+.bseg.dim{opacity:.3}
+.lnk{border:0;background:none;padding:0;font:inherit;font-size:inherit;color:var(--acc);text-decoration:underline}
+.lnk:active{transform:none}
 /* period sheet (disclosure list) */
 .psh-hdr{display:flex;align-items:center;min-height:44px;margin-bottom:2px;position:relative}
 .psh-t{position:absolute;left:0;right:0;text-align:center;font-size:17px;font-weight:800;pointer-events:none}

@@ -4,10 +4,10 @@ import { ico } from './icons';
 import { esc } from './util';
 import type { DonutItem, StatsResult } from './types';
 
-/** Activity totals map → sorted donut items. */
+/** Activity totals map → sorted donut items (ids kept for tap handling). */
 export const toItems = (map: Record<string, number>): DonutItem[] =>
   Object.entries(map)
-    .map(([id, v]) => ({ l: actOf(id).n, v, c: actOf(id).c }))
+    .map(([id, v]) => ({ l: actOf(id).n, v, c: actOf(id).c, id }))
     .sort((a, b) => b.v - a.v);
 
 /** Small donut with center text and optional sub-caption. */
@@ -30,19 +30,20 @@ export function donut(items: DonutItem[], center: string, sub: string): string {
 export const pie = (items: DonutItem[], center: string, sub: string, cap: string): string =>
   `<div class="pie">${donut(items, center, sub)}<div class="cap">${esc(cap)}</div></div>`;
 
-/** Large breakdown donut with percent labels. */
-export function bigDonut(items: DonutItem[]): string {
+/** Large breakdown donut with percent labels; segments tap to focus a category. */
+export function bigDonut(items: DonutItem[], sel?: string | null): string {
   const total = items.reduce((s, i) => s + i.v, 0);
   const r = 70, C = 2 * Math.PI * r, W = 34;
   let segs = '', labels = '', off = 0;
   for (const it of items) {
     if (it.v <= 0) continue;
     const f = it.v / total, len = f * C;
-    segs += `<circle cx="100" cy="100" r="${r}" fill="none" stroke="${it.c}" stroke-width="${W}" stroke-dasharray="${Math.max(len - 2, 0.5).toFixed(2)} ${C.toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}" transform="rotate(-90 100 100)"/>`;
+    const dim = sel && it.id && it.id !== sel;
+    segs += `<circle class="bseg${dim ? ' dim' : ''}" data-a="rcat" data-v="${esc(it.id ?? '')}" cx="100" cy="100" r="${r}" fill="none" stroke="${it.c}" stroke-width="${W}" stroke-dasharray="${Math.max(len - 2, 0.5).toFixed(2)} ${C.toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}" transform="rotate(-90 100 100)"/>`;
     if (f >= 0.07) {
       const a = 2 * Math.PI * (off + len / 2) / C - Math.PI / 2;
       const pv = f * 100;
-      labels += `<text x="${(100 + r * Math.cos(a)).toFixed(1)}" y="${(100 + r * Math.sin(a)).toFixed(1)}" class="dl">${pv >= 9.95 ? Math.round(pv) : pv.toFixed(1)}%</text>`;
+      labels += `<text x="${(100 + r * Math.cos(a)).toFixed(1)}" y="${(100 + r * Math.sin(a)).toFixed(1)}" class="dl${dim ? ' dim' : ''}">${pv >= 9.95 ? Math.round(pv) : pv.toFixed(1)}%</text>`;
     }
     off += len;
   }

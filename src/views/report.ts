@@ -32,7 +32,15 @@ export const periodIs = (p: Period): boolean => {
 
 export function reviewView(): string {
   const days = periodDays(state.blocks, state.period);
-  const st = stats(state.blocks, state.timers, days);
+  const stAll = stats(state.blocks, state.timers, days);
+  // Category focus (tap a breakdown segment): everything below uses the filtered stats.
+  const rcat = state.rcat;
+  const rcatTimers = rcat
+    ? Object.fromEntries(Object.entries(state.timers).filter(([, t]) => t.act === rcat))
+    : state.timers;
+  const st = rcat
+    ? stats(state.blocks.filter(b => b.act === rcat), rcatTimers, days)
+    : stAll;
   const pct = st.plan ? Math.round((st.match / st.plan) * 100) : 0;
   const adh = adherence(st);
   const ids = [...new Set([...Object.keys(st.P), ...Object.keys(st.A)])];
@@ -79,15 +87,16 @@ export function reviewView(): string {
   } else {
     quick = yearChips();
   }
-  const empty = !st.plan && !st.act;
+  const empty = !stAll.plan && !stAll.act;
   const body = empty
     ? `<div class="card" style="padding:30px 16px;text-align:center"><div class="mute">No entries in this period yet.</div></div>`
     : state.rmode === 'breakdown'
-      ? `<div class="card" style="padding-top:22px">${bigDonut(toItems(st.A))}
-          <div class="tot"><span>Σ</span><span>All Logged</span><b>${esc(hm(st.act))}</b></div>
-          <div class="small mute" style="text-align:right;margin-top:2px">planned ${esc(hm(st.plan))} · on plan ${pct}%</div>
+      ? `<div class="card" style="padding-top:22px">${bigDonut(toItems(stAll.A), rcat)}
+          <div class="tot"><span>Σ</span><span>${esc(rcat ? actOf(rcat).n : 'All Logged')}</span><b>${esc(hm(st.act))}</b></div>
+          <div class="small mute" style="text-align:right;margin-top:2px">planned ${esc(hm(st.plan))} · on plan ${pct}%${rcat ? ` · <button class="lnk" data-a="rcat" data-v="">all categories</button>` : ''}</div>
+          <div class="small mute" style="text-align:center;margin-top:8px">Tap a segment to focus a category · tap again for all</div>
         </div>
-        <div class="card">${planFactRows(st, 'No entries in this period yet.')}
+        <div class="card">${planFactRows(st, rcat ? 'No entries for this category in this period yet.' : 'No entries in this period yet.')}
           <div class="small mute" style="margin-top:12px">Colored bar — actual, black mark — plan.</div></div>`
       : `<div class="card"><h2>Compare</h2><div class="pies" style="grid-template-columns:150px 1fr;align-items:center;margin-top:6px">
           <div class="pie">${donut(adh, pct + '%', 'on plan')}</div>

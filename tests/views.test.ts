@@ -158,6 +158,40 @@ describe('pomodoro category picker', () => {
   });
 });
 
+describe('review breakdown segments', () => {
+  beforeEach(() => {
+    state.tab = 'report';
+    state.rmode = 'breakdown';
+    state.rcat = null;
+    state.period = { t: 'day', day: TODAY() };
+    state.blocks = [
+      { id: 'b1', track: 'plan', day: TODAY(), start: 480, end: 600, act: 'work' },
+      { id: 'b2', track: 'actual', day: TODAY(), start: 480, end: 540, act: 'work' },
+      { id: 'b3', track: 'actual', day: TODAY(), start: 600, end: 660, act: 'food' }
+    ];
+  });
+
+  it('renders tappable segments carrying the category id', () => {
+    const html = reviewView();
+    expect(html).toContain('data-a="rcat"');
+    expect(html).toContain('data-v="work"');
+    expect(html).toContain('data-v="food"');
+    expect(html).toContain('All Logged');
+  });
+
+  it('tapping a segment focuses the category: caption and rows follow', () => {
+    state.rcat = 'work';
+    const html = reviewView();
+    expect(html).not.toContain('All Logged');
+    expect(html).toContain('Work');
+    // other segment stays visible but dimmed
+    expect(html).toMatch(/bseg dim" data-a="rcat" data-v="food"/);
+    expect(html).toMatch(/class="bseg" data-a="rcat" data-v="work"/);
+    // reset link offered
+    expect(html).toContain('all categories');
+  });
+});
+
 describe('review compare donut wrapper', () => {
   it('sizes the compare donut inside a .pie wrapper (no overlap with legend)', () => {
     state.tab = 'report';

@@ -153,6 +153,8 @@ export interface State extends Omit<AppData, 'schemaVersion'> {
   catOpen: string | null;
   /** Category/subcategory editor sheet. */
   cs: CatSheet | null;
+  /** Report tab: focused category from a tapped breakdown segment. */
+  rcat: string | null;
   toast: string;
   scroll: number | null;
   animView: boolean;
@@ -177,4 +179,6 @@ export interface DonutItem {
   l: string;
   v: number;
   c: string;
+  /** Source activity id, set by toItems for tappable breakdown segments. */
+  id?: string;
 }
