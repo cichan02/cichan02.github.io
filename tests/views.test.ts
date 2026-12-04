@@ -165,11 +165,11 @@ describe('closed day is read-only', () => {
     state.pomodoro = null;
   });
 
-  it('closed day hides confirm cards and shows the read-only hint', () => {
+  it('closed day hides inline confirm icons and shows the read-only hint', () => {
     state.day = TODAY();
     state.blocks = [
       { id: 'p1', track: 'plan', day: TODAY(), start: 480, end: 540, act: 'work', status: 'done' },
-      { id: 'p2', track: 'plan', day: TODAY(), start: 600, end: 660, act: 'food' } // due, no status
+      { id: 'p2', track: 'plan', day: TODAY(), start: 600, end: 660, act: 'food' } // unconfirmed
     ];
     const openHtml = todayView();
     expect(openHtml).toContain('data-a="aspl"');
@@ -178,6 +178,38 @@ describe('closed day is read-only', () => {
     const closedHtml = todayView();
     expect(closedHtml).not.toContain('data-a="aspl"');
     expect(closedHtml).toContain('Day closed — entries are read-only');
+  });
+});
+
+describe('inline confirm actions on plan blocks', () => {
+  beforeEach(() => {
+    state.tab = 'today';
+    state.closed = {};
+    state.timers = {};
+    state.pomodoro = null;
+    state.day = TODAY();
+    state.blocks = [
+      { id: 'p1', track: 'plan', day: TODAY(), start: 480, end: 600, act: 'work' },        // open
+      { id: 'p2', track: 'plan', day: TODAY(), start: 600, end: 660, act: 'food', status: 'done' },
+      { id: 'p3', track: 'plan', day: TODAY(), start: 720, end: 730, act: 'rest' }         // 10 min — too small
+    ];
+  });
+
+  it('unconfirmed plan blocks render ✓/✕ on the block itself', () => {
+    const html = todayView();
+    expect(html).toMatch(/class="qa"><button data-a="aspl" data-id="p1"/);
+    expect(html).toMatch(/data-a="skip" data-id="p1"/);
+  });
+
+  it('confirmed and too-small blocks carry no inline actions', () => {
+    const html = todayView();
+    expect(html).not.toContain('data-id="p2" aria-label="Record'); // no qa on done entry
+    expect(html).not.toContain('data-a="aspl" data-id="p3"');
+  });
+
+  it('blocks are tappable through the wrapper (data-a=edit on the block div)', () => {
+    const html = todayView();
+    expect(html).toMatch(/class="blk p" data-a="edit" data-id="p1"/);
   });
 });
 

@@ -15,7 +15,7 @@ type Action =
   | 'popen' | 'pclose' | 'rmode' | 'psec' | 'pyear' | 'pmode'
   | 'pgomonth' | 'pmonthback' | 'pgoweek' | 'pweekback' | 'pcapply' | 'pper'
   | 'repprev' | 'repnext' | 'rcat'
-  | 'edit' | 'aspl' | 'adj' | 'skip'
+  | 'edit' | 'aspl' | 'skip'
   | 'pomact' | 'pomdur' | 'pomstart' | 'pomstop'
   | 'shclose' | 'shtrack' | 'shact' | 'shsub' | 'shdel' | 'shsave'
   | 'close' | 'clclose' | 'clsave'
@@ -227,11 +227,6 @@ const ACTIONS: Record<Action, Handler> = {
     state.blocks = place(state.blocks, b);
     state.pop = b.id;
     render();
-  },
-  adj: ({ id }) => {
-    const p = state.blocks.find(x => x.id === id);
-    if (!p || denyClosed(p.day)) return;
-    openSheet({ track: 'actual', day: p.day, start: p.start, end: p.end, act: p.act, sub: p.sub ?? null, name: p.name ?? '', planId: p.id });
   },
   skip: ({ id }) => {
     const p = state.blocks.find(x => x.id === id);
