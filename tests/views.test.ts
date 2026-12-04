@@ -95,6 +95,21 @@ describe('category editor sheet', () => {
     expect(catEditSheet(false)).toMatch(/class="ib csv"/);
     expect(catEditSheet(false)).not.toMatch(/class="ib csv off"/);
   });
+
+  it('icon picker offers Line and Modern Full packs and keeps the key on switch', () => {
+    state.cs = { kind: 'parent', id: null, parent: null, title: 'X', icon: 'heart', color: SW[0] ?? '#3B7BF6', goal: '', arch: false, iconOpen: true, colorOpen: false };
+    const lineHtml = catEditSheet(false);
+    expect(lineHtml).toContain('data-a="cspack"');
+    expect(lineHtml).toContain('Modern Full');
+    // browsing the line pack: selected button carries the plain key
+    expect(lineHtml).toMatch(/class="on" data-a="csicon" data-v="heart"/);
+    // browsing the full pack: selected button carries the prefixed key
+    if (state.cs) state.cs.icon = 'full:heart';
+    const fullHtml = catEditSheet(false);
+    expect(fullHtml).toMatch(/class="on" data-a="csicon" data-v="full:heart"/);
+    // grid icons render filled in the full pack
+    expect(fullHtml).toContain('fill="currentColor"');
+  });
 });
 
 describe('entry sheet pickers', () => {

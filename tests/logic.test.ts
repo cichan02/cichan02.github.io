@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { daysBetween, fmt, parseKey, shift, toMin, weekStartOf, lastDays, hm } from '../src/dates';
 import { getBlocks, liveBlock, mkBlock, periodDays, place, stats, countEntries, trashToUncat, clearSubEntries, moveSubEntries } from '../src/logic';
+import { icon, iconKeys, splitIcon, joinIcon } from '../src/icons';
 import { D0 } from '../src/constants';
 import type { Block, Period } from '../src/types';
 
@@ -209,6 +210,36 @@ describe('periodDays()', () => {
   it('range period uses last n days from today', () => {
     const days = periodDays([], { t: 'range', n: 3 });
     expect(days).toHaveLength(3);
+  });
+});
+
+describe('icon packs', () => {
+  it('splitIcon/joinIcon round-trip both packs', () => {
+    expect(splitIcon('work')).toEqual({ pack: 'line', key: 'work' });
+    expect(splitIcon('full:work')).toEqual({ pack: 'full', key: 'work' });
+    expect(joinIcon('line', 'work')).toBe('work');
+    expect(joinIcon('full', 'work')).toBe('full:work');
+  });
+
+  it('renders the Modern Full pack as filled glyphs', () => {
+    const line = icon('star');
+    const full = icon('full:star');
+    expect(line).toContain('fill="none" stroke="currentColor"');
+    expect(full).toContain('fill="currentColor"');
+    expect(full).not.toContain('stroke-width');
+    // unknown keys fall back to the star glyph
+    expect(icon('full:banana')).toBe(icon('full:star'));
+    expect(icon('nope')).toBe(icon('star'));
+  });
+
+  it('both packs expose the same keys', () => {
+    // every line key must have its own glyph in the full pack (star is the fallback itself)
+    expect(iconKeys().length).toBeGreaterThanOrEqual(15);
+    for (const k of iconKeys()) {
+      if (k === 'star') continue;
+      expect(icon(`full:${k}`)).not.toBe(icon('full:star'));
+    expect(splitIcon(`full:${k}`).key).toBe(k);
+    }
   });
 });
 

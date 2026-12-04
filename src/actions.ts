@@ -1,6 +1,7 @@
 import { ACT0, D0, D1, PX, SW, UNCAT } from './constants';
 import { dkey, fmt, hm, nowMin, shift, toMin, TODAY } from './dates';
 import { clearSubEntries, countEntries, liveBlock, mkBlock, moveSubEntries, place, trashToUncat } from './logic';
+import { joinIcon, splitIcon } from './icons';
 import { actOf, state } from './state';
 import { collect, flushSave, makeBackup, parseBackup, saveData, DataError } from './storage';
 import { openSheet, render, switchView, toast } from './ui';
@@ -21,7 +22,7 @@ type Action =
   | 'close' | 'clclose' | 'clsave'
   | 'expdata' | 'resetall'
   | 'cats' | 'catsback' | 'cnew' | 'catx' | 'cedit' | 'snew' | 'sedit'
-  | 'csclose' | 'cssave' | 'csarch' | 'csdel' | 'csmove' | 'csicon' | 'cscolor' | 'csicopen' | 'cscopen';
+  | 'csclose' | 'cssave' | 'csarch' | 'csdel' | 'csmove' | 'cspack' | 'csicon' | 'cscolor' | 'csicopen' | 'cscopen';
 
 interface Ctx {
   v: string | null;
@@ -376,6 +377,12 @@ const ACTIONS: Record<Action, Handler> = {
   csicopen: () => { if (state.cs) { state.cs.iconOpen = !state.cs.iconOpen; render(); } },
   cscopen: () => { if (state.cs) { state.cs.colorOpen = !state.cs.colorOpen; render(); } },
   csicon: ({ v }) => { if (state.cs && v) { state.cs.icon = v; render(); } },
+  cspack: ({ v }) => {
+    if (!state.cs || (v !== 'line' && v !== 'full')) return;
+    // Switch the pack, keeping the currently highlighted key.
+    state.cs.icon = joinIcon(v, splitIcon(state.cs.icon).key);
+    render();
+  },
   cscolor: ({ v }) => { if (state.cs && v) { state.cs.color = v; state.cs.colorOpen = false; render(); } },
   csarch: () => { if (state.cs) { state.cs.arch = !state.cs.arch; render(); } },
   csmove: ({ id }) => {
