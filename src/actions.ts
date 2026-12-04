@@ -2,7 +2,7 @@ import { ACT0, D0, D1, PX, SW, UNCAT } from './constants';
 import { dkey, fmt, hm, nowMin, shift, toMin, TODAY } from './dates';
 import { clearSubEntries, countEntries, liveBlock, mkBlock, moveSubEntries, place, reorderActs, trashToUncat } from './logic';
 import { actOf, state } from './state';
-import { collect, flushSave, makeBackup, parseBackup, saveData, DataError } from './storage';
+import { collect, makeBackup, parseBackup, saveData, DataError } from './storage';
 import { openSheet, render, switchView, toast } from './ui';
 
 import type { Block, CatSheet } from './types';
@@ -536,7 +536,6 @@ export function initActions(app: HTMLElement): void {
   document.addEventListener('input', e => {
     const el = e.target as HTMLInputElement | HTMLTextAreaElement;
     if (el.id === 'sh-name' && state.sheet) state.sheet.name = el.value;
-    else if (el.id === 'cl-note') { state.notes[state.day] = el.value; flushSave(collect(state)); }
     else if (el.id === 'cs-title' && state.cs) state.cs.title = el.value;
     else if (el.id === 'cs-color') {
       // Live preview without render(): rebuilding the DOM would close the

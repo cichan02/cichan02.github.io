@@ -49,9 +49,7 @@ export function closeView(anim: boolean): string {
     </div>
     <div class="stat"><div><b>${esc(hm(st.match))}</b><span class="small mute">on plan</span></div><div><b>${esc(hm(Math.max(0, st.plan - st.match)))}</b><span class="small mute">missed</span></div><div><b>${esc(hm(Math.max(0, st.act - st.match)))}</b><span class="small mute">unplanned</span></div></div>
     ${legendRows(st)}
-    <label class="f" for="cl-note">One-line note</label>
-    <textarea id="cl-note" maxlength="140" placeholder="What derailed today's plan?">${esc(state.notes[d] ?? '')}</textarea>
-    <div style="margin-top:16px"><button class="btn pri" style="width:100%;padding:14px;border-radius:16px" data-a="clsave">${state.closed[d] ? 'Save note' : 'Close day'}</button></div></div></div>`;
+    <div style="margin-top:16px"><button class="btn pri" style="width:100%;padding:14px;border-radius:16px" data-a="clsave">Close day</button></div></div></div>`;
 }
 
 /** Report period picker sheet. */
