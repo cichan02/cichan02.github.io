@@ -1,10 +1,12 @@
 import { pie, toItems } from '../charts';
 import { daysBetween, fmt, hm, dayTitle, dayDate, parseKey, pad, shift, TODAY, weekStartOf } from '../dates';
-import { icon, ico, X } from '../icons';
+import { icon, iconKeys, ico, X, CH, SVG } from '../icons';
 import { adherence, calInfo, stats } from '../logic';
 import { actOf, subOf, state } from '../state';
+import { SW, UNCAT } from '../constants';
 import { esc } from '../util';
 import { periodIs } from './report';
+import { sheetColor, sheetEntries } from './settings';
 
 /** Legend rows used in the day summary. */
 export function legendRows(st: ReturnType<typeof stats>): string {
@@ -25,9 +27,9 @@ export function sheetView(anim: boolean): string {
     <label class="f" for="sh-name">Name</label>
     <input type="text" id="sh-name" value="${esc(s.name)}" placeholder="${esc((subOf(s.act, s.sub) ?? actOf(s.act)).n)}" maxlength="40">
     <label class="f">Activity</label>
-    <div class="chips wrap">${state.acts.map(a => `<button class="chip${s.act === a.id ? ' on' : ''}" style="--c:${a.c}" data-a="shact" data-id="${a.id}">${ico(a)}${esc(a.n)}</button>`).join('')}</div>
-    ${(actOf(s.act).subs ?? []).some(x => !x.arch) ? `<label class="f">Subcategory</label>
-    <div class="chips wrap"><button class="chip${!s.sub ? ' on' : ''}" style="--c:${actOf(s.act).c}" data-a="shsub">${ico({ c: actOf(s.act).c, i: actOf(s.act).i, id: 'x', n: 'x', subs: [] })}None</button>${(actOf(s.act).subs ?? []).filter(x => !x.arch).map(x => `<button class="chip${s.sub === x.id ? ' on' : ''}" style="--c:${actOf(s.act).c}" data-a="shsub" data-id="${x.id}"><span class="ico" style="--c:${actOf(s.act).c}">${icon(x.i)}</span>${esc(x.n)}</button>`).join('')}</div>` : ''}
+    <div class="chips wrap">${[...state.acts.filter(a => !a.arch || a.id === s.act), actOf(UNCAT)].map(a => `<button class="chip${s.act === a.id ? ' on' : ''}" style="--c:${a.c}" data-a="shact" data-id="${a.id}">${ico(a)}${esc(a.n)}</button>`).join('')}</div>
+    ${(actOf(s.act).subs ?? []).some(x => !x.arch || x.id === s.sub) ? `<label class="f">Subcategory</label>
+    <div class="chips wrap"><button class="chip${!s.sub ? ' on' : ''}" style="--c:${actOf(s.act).c}" data-a="shsub">${ico({ c: actOf(s.act).c, i: actOf(s.act).i, id: 'x', n: 'x', arch: false, subs: [] })}None</button>${(actOf(s.act).subs ?? []).filter(x => !x.arch || x.id === s.sub).map(x => `<button class="chip${s.sub === x.id ? ' on' : ''}" style="--c:${actOf(s.act).c}" data-a="shsub" data-id="${x.id}"><span class="ico" style="--c:${actOf(s.act).c}">${icon(x.i)}</span>${esc(x.n)}</button>`).join('')}</div>` : ''}
     <div class="two"><div><label class="f" for="sh-start">Start</label><input type="time" id="sh-start" step="600" value="${fmt(s.start)}"></div>
     <div><label class="f" for="sh-end">End</label><input type="time" id="sh-end" step="600" value="${s.end >= 1440 ? '00:00' : fmt(s.end)}"></div></div>
     <div class="row" style="margin-top:20px"><button class="btn pri" style="flex:1;padding:14px;border-radius:16px" data-a="shsave">Save</button>${edit && s.track === 'plan' ? '<button class="btn" style="padding:14px;border-radius:16px" data-a="shdone" aria-label="Mark done and record as planned">✓ Done</button>' : ''}${edit ? '<button class="btn dng" style="padding:14px;border-radius:16px" data-a="shdel">Delete</button>' : ''}</div></div></div>`;
@@ -123,5 +125,38 @@ export function periodSheet(): string {
     ${state.psec === 'custom' ? body : ''}
     <button class="pitem" data-a="pper" data-v="all"><svg class="cico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${CAL}</svg><span class="nm">Complete History<span class="sub">All entries from the very first day</span></span></button>
     ${years}
+  </div></div>`;
+}
+
+const TRASH = '<path d="M4 7h16M10 4h4M9 7l-.8 13h7.6L15 7M10 11v5M14 11v5"/>';
+
+/** Category / subcategory editor sheet (create or edit). */
+export function catEditSheet(anim: boolean): string {
+  const cs = state.cs;
+  if (!cs) return '';
+  const isParent = cs.kind === 'parent';
+  const edit = !!cs.id;
+  const title = isParent ? (edit ? 'Category' : 'New category') : (edit ? 'Subcategory' : 'New subcategory');
+  const ok = !!(cs.title.trim()) && (isParent || !!cs.parent);
+  const color = sheetColor();
+  // Custom color swatch: valid #rrggbb keeps its value, otherwise palette fallback.
+  const inPalette = isParent && SW.includes(cs.color);
+  const pickerColor = /^#[0-9a-fA-F]{6}$/.test(cs.color) ? cs.color : SW[0] ?? '#3B7BF6';
+  const parents = state.acts.filter(a => !a.arch || a.id === cs.parent);
+  const n = sheetEntries();
+  return `<div class="bd${anim ? ' enter' : ''}" data-a="backdrop"><div class="sheet" role="dialog" aria-label="${title}"><div class="grab"></div>
+    <div class="psh-hdr"><button class="ib" style="background:var(--soft)" data-a="csclose" aria-label="Close">${X}</button><div class="psh-t">${title}</div><button class="ib csv${ok ? '' : ' off'}" data-a="cssave" aria-label="Save"${ok ? '' : ' disabled'}>${CH('M5 13l4 4 10-11')}</button></div>
+    ${isParent ? '' : `<label class="f">Parent category</label>
+    <div class="chips wrap">${parents.map(p => `<button class="chip${p.id === cs.parent ? ' on' : ''}" style="--c:${p.c}" data-a="csmove" data-id="${p.id}">${ico(p)}${esc(p.n)}</button>`).join('')}</div>`}
+    <label class="f" for="cs-title">Title</label>
+    <input type="text" id="cs-title" value="${esc(cs.title)}" maxlength="24" placeholder="e.g. Reading">
+    <button class="crow" data-a="csicopen" aria-label="Choose icon"><span>Icon</span><span class="sp"></span><span class="rico" style="--c:${esc(color)}">${icon(cs.icon)}</span></button>
+    ${cs.iconOpen ? `<div class="ip" style="--c:${esc(color)}">${iconKeys().map(k => `<button class="${cs.icon === k ? 'on' : ''}" data-a="csicon" data-v="${k}" aria-label="Icon ${k}">${icon(k)}</button>`).join('')}</div>` : ''}
+    ${isParent ? `<button class="crow" data-a="cscopen" aria-label="Choose colour"><span>Colour</span><span class="sp"></span><span class="cdot" id="cs-dot" style="--c:${esc(color)}"></span></button>
+    ${cs.colorOpen ? `<div class="sw">${SW.map(c => `<button style="--c:${c}" class="${cs.color === c ? 'on' : ''}" data-a="cscolor" data-v="${c}" aria-label="Color ${c}"></button>`).join('')}<label class="swc${inPalette ? '' : ' on'}" id="cs-color-sw" style="--c:${esc(pickerColor)}" title="Custom color"><input type="color" id="cs-color" value="${esc(pickerColor)}" aria-label="Custom color"></label></div>` : ''}
+    <label class="f" for="cs-goal">Weekly goal, hours</label>
+    <input type="number" id="cs-goal" min="0" max="168" step="0.5" inputmode="decimal" value="${esc(cs.goal)}" placeholder="h/wk">` : ''}
+    <div class="archc"><div class="row" style="align-items:flex-start"><div><b>Archive</b><div class="small mute" style="margin-top:2px">An archived category disappears from the list of available ones, but its entry history is preserved</div></div><span class="sp"></span><button class="tgl${cs.arch ? ' on' : ''}" data-a="csarch" role="switch" aria-checked="${cs.arch}" aria-label="Archive"><i></i></button></div></div>
+    ${edit ? `<div class="row" style="margin-top:18px"><button class="ib dngb" data-a="csdel" aria-label="Delete ${title}">${SVG(TRASH)}</button><span class="sp"></span><span class="small mute">Entries: ${n}</span></div>` : ''}
   </div></div>`;
 }

@@ -1,43 +1,73 @@
-import { donut } from '../charts';
-import { hm, lastDays, TODAY } from '../dates';
-import { CH, icon, iconKeys, ico, X } from '../icons';
-import { stats } from '../logic';
+import { CH, icon, ico, SVG } from '../icons';
+import { countEntries } from '../logic';
 import { state } from '../state';
-import { SW } from '../constants';
 import { esc } from '../util';
 
-export function actsView(): string {
-  const week = stats(state.blocks, state.timers, lastDays(TODAY(), 7));
-  const cur = { c: state.newColor, i: state.newIcon };
-  // Custom color swatch: native <input type="color">, shown only as a
-  // fallback color until the value is a valid #rrggbb hex.
-  const inPalette = SW.includes(state.newColor);
-  const pickerColor = /^#[0-9a-fA-F]{6}$/.test(state.newColor) ? state.newColor : SW[0] ?? '#3B7BF6';
+const CHEV_R = 'M9 6l6 6-6 6';
+const CHEV_D = 'M6 9l6 6 6-6';
+const PLUS = 'M12 5v14M5 12h14';
+const GRIP = 'M4 9h16M4 15h16';
+
+/** Main settings screen: categories drill-down + backup + reset. */
+function settingsMain(): string {
   return `
-  <div class="top"><div><div class="small mute">Activities & goals</div><h1>Settings</h1></div></div>
-  <div class="card" style="padding-top:6px;padding-bottom:6px">${state.acts.map(a => {
-    const done = week.A[a.id] ?? 0, goal = (state.goals[a.id] ?? 0) * 60;
-    const items = goal
-      ? [{ l: 'Done', v: Math.min(done, goal), c: a.c }, { l: 'Left', v: Math.max(0, goal - done), c: 'var(--line)' }]
-      : [{ l: a.n, v: done || 0, c: a.c }];
-    const pct = goal ? Math.min(Math.round((done / goal) * 100), 999) : null;
-    return `<div class="al"><div class="ring">${donut(items, '', '').replace(/<text[^>]*>.*?<\/text>/g, '')}${ico(a)}</div>
-    <button class="anm" data-a="opact" data-id="${a.id}" aria-label="Open ${esc(a.n)} subcategories"><b>${esc(a.n)}</b>${(a.subs ?? []).length ? `<span class="scount">${(a.subs ?? []).filter(s => !s.arch).length}</span>` : ''}<div class="small mute">7 days: ${esc(hm(done))}${goal ? ` of ${esc(hm(goal))} · ${pct}%` : ''}</div></button>
-    <div class="row"><input class="goal" type="number" min="0" max="168" step="0.5" inputmode="decimal" id="goal-${a.id}" value="${state.goals[a.id] ?? ''}" placeholder="h/wk" aria-label="Weekly goal in hours: ${esc(a.n)}"><button class="ib" style="background:var(--soft);color:var(--acc)" data-a="addsubopen" data-id="${a.id}" aria-label="Add subcategory">${CH('M12 5v14M5 12h14')}</button><button class="ib" style="background:var(--soft)" data-a="delact" data-id="${a.id}" aria-label="Delete">${X}</button></div></div>
-    ${state.openAct === a.id ? `<div class="subs">${(a.subs ?? []).map(s => `<div class="subr${s.arch ? ' arch' : ''}"><span class="ico" style="--c:${a.c}">${icon(s.i)}</span><span class="nm">${esc(s.n)}</span><span class="sp"></span><button class="sact" data-a="archsub" data-act="${a.id}" data-id="${s.id}" aria-label="${s.arch ? 'Unarchive' : 'Archive'}">${CH(s.arch ? 'M12 19V7M8 10l4-4 4 4M5 21h14' : 'M3 5h18M5 5v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V5M10 11h4')}</button><button class="sact danger" data-a="delsub" data-act="${a.id}" data-id="${s.id}" aria-label="Delete">${X}</button></div>`).join('') || '<div class="small mute" style="padding:6px 0">No subcategories yet — tap + to add one.</div>'}
-      ${state.newSubFor === a.id ? `<div class="nsrow"><button class="ib" style="background:var(--soft)" data-a="sicon" aria-label="Cycle icon">${icon(state.newSubIcon)}</button><input id="ns-name" placeholder="e.g. Meat & Fish" maxlength="24"><button class="btn pri" data-a="addsub">Add</button></div>` : ''}
-    </div>` : ''}`;
-  }).join('')}</div>
-  <div class="card"><h2>New activity</h2>
-    <div class="row" style="margin-top:10px"><span class="ico lg2" style="--c:${esc(cur.c)}">${icon(cur.i)}</span><input type="text" id="na-name" placeholder="e.g. Reading" value="${esc(state.newName)}" maxlength="24"></div>
-    <div class="ip" style="--c:${esc(state.newColor)}">${iconKeys().map(k => `<button class="${state.newIcon === k ? 'on' : ''}" data-a="nicon" data-v="${k}" aria-label="Icon ${k}">${icon(k)}</button>`).join('')}</div>
-    <div class="sw">${SW.map(c => `<button style="--c:${c}" class="${state.newColor === c ? 'on' : ''}" data-a="ncolor" data-v="${c}" aria-label="Color ${c}"></button>`).join('')}<label class="swc${inPalette ? '' : ' on'}" id="na-color-sw" style="--c:${esc(pickerColor)}" title="Custom color"><input type="color" id="na-color" value="${esc(pickerColor)}" aria-label="Custom color"></label></div>
-    <div style="margin-top:14px"><button class="btn pri" data-a="addact" style="width:100%;padding:13px;border-radius:14px">Add</button></div></div>
-  <div class="card"><h2>Data</h2>
-    <div class="row" style="gap:8px;margin-top:10px">
-      <button class="btn pri" data-a="expdata" style="flex:1;padding:12px;border-radius:14px">Export backup</button>
-      <label class="btn" style="flex:1;padding:13px;border-radius:14px;text-align:center">Import<input type="file" id="impfile" accept=".json,application/json" style="display:none"></label>
+  <div class="top"><div><div class="small mute">Data, categories & goals</div><h1>Settings</h1></div></div>
+  <div class="card lst">
+    <button class="mrow" data-a="cats"><span class="mico">${SVG('<rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8M10 12h4"/>')}</span><span class="mnl">Categories</span><span class="sp"></span><span class="chev">${CH(CHEV_R)}</span></button>
+  </div>
+  <div class="card lst">
+    <button class="mrow acc" data-a="expdata"><span class="mico">${SVG('<path d="M12 15V4M8 8l4-4 4 4M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/>')}</span><span class="mnl">Export backup</span></button>
+    <label class="mrow acc"><span class="mico">${SVG('<path d="M12 4v11M8 11l4 4 4-4M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/>')}</span><span class="mnl">Import backup</span><input type="file" id="impfile" accept=".json,application/json" hidden></label>
+  </div>
+  <div class="card">
+    <button class="btn dng" data-a="resetall" style="width:100%;padding:12px;border-radius:14px">Reset all data</button>
+    <div class="small mute" style="margin-top:8px">Data lives on this device. Export a backup regularly.</div>
+  </div>`;
+}
+
+/** One subcategory row inside an expanded parent. */
+function subRow(parentColor: string, actId: string, s: { id: string; n: string; i: string; arch: boolean }): string {
+  return `<button class="subrow" data-a="sedit" data-act="${actId}" data-id="${s.id}" aria-label="Edit ${esc(s.n)}">
+    <span class="ico" style="--c:${parentColor}">${icon(s.i)}</span>
+    <span class="nm${s.arch ? ' arch' : ''}">${esc(s.n)}</span></button>`;
+}
+
+/** Categories screen: parent list with expand, add-sub and drag reorder. */
+function catsView(): string {
+  const open = state.catOpen;
+  const rows = state.acts.map(a => {
+    const isOpen = open === a.id;
+    return `<div class="catrow" data-catrow="${a.id}">
+      <button class="anm catnm" data-a="cedit" data-id="${a.id}" aria-label="Edit ${esc(a.n)}">${ico(a)}<span class="nm${a.arch ? ' arch' : ''}">${esc(a.n)}</span></button>
+      <button class="catb${isOpen ? ' on' : ''}" data-a="catx" data-id="${a.id}" aria-label="${isOpen ? 'Hide' : 'Show'} subcategories of ${esc(a.n)}">${CH(isOpen ? CHEV_D : CHEV_R)}</button>
+      <button class="catb plus" data-a="snew" data-id="${a.id}" aria-label="Add subcategory to ${esc(a.n)}">${CH(PLUS)}</button>
+      <span class="dnd" aria-hidden="true">${CH(GRIP)}</span>
     </div>
-    <button class="btn dng" data-a="resetall" style="width:100%;margin-top:8px;padding:12px;border-radius:14px">Reset all data</button>
-    <div class="small mute" style="margin-top:8px">Data lives on this device. Export a backup regularly.</div></div>`;
+    ${isOpen ? `<div class="subwrap">${a.subs.length ? a.subs.map(s => subRow(a.c, a.id, s)).join('') : '<div class="small mute" style="padding:4px 0 8px 36px">No subcategories yet — tap + to add one.</div>'}</div>` : ''}`;
+  }).join('');
+  return `
+  <div class="top"><button class="ib" data-a="catsback" aria-label="Back to settings">${CH('M15 5l-7 7 7 7')}</button><div class="ctt">Categories</div><button class="ib" data-a="cnew" aria-label="New category">${CH(PLUS)}</button></div>
+  <div class="card lst">${rows || '<div class="small mute" style="padding:10px 0">No categories yet — tap + to add one.</div>'}</div>
+  <div class="small mute" style="margin:10px 6px 0">Tap a category to edit · drag ≡ to reorder · ▸ shows subcategories</div>`;
+}
+
+/** Settings tab: main screen or the categories drill-down. */
+export function settingsView(): string {
+  return state.cats ? catsView() : settingsMain();
+}
+
+/** Color shown by the editor for this sheet (subs inherit the parent color). */
+export function sheetColor(): string {
+  const cs = state.cs;
+  if (!cs) return '';
+  if (cs.kind === 'sub') return cs.parent ? state.acts.find(a => a.id === cs.parent)?.c ?? '#8E96A3' : '#8E96A3';
+  return cs.color;
+}
+
+/** "Entries: N" usage counter for the editor sheet. */
+export function sheetEntries(): number {
+  const cs = state.cs;
+  if (!cs?.id) return 0;
+  if (cs.kind === 'parent') return countEntries(state.blocks, cs.id);
+  return countEntries(state.blocks, cs.parent ?? '', cs.id);
 }

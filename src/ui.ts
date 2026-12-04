@@ -1,4 +1,4 @@
-import { D0, PX } from './constants';
+import { D0, PX, UNCAT } from './constants';
 import { nowMin, TODAY } from './dates';
 import { tabIcon } from './icons';
 import { collect, scheduleSave } from './storage';
@@ -8,8 +8,8 @@ import type { SheetEntry, Tab } from './types';
 import { todayView } from './views/today';
 import { calendarView } from './views/calendar';
 import { reviewView } from './views/report';
-import { actsView } from './views/settings';
-import { closeView, periodSheet, sheetView } from './views/sheets';
+import { settingsView } from './views/settings';
+import { closeView, periodSheet, sheetView, catEditSheet } from './views/sheets';
 
 const appEl = document.getElementById('app');
 if (!appEl) throw new Error('#app element missing');
@@ -41,7 +41,7 @@ export function render(): void {
     : state.tab === 'today' ? todayView()
     : state.tab === 'calendar' ? calendarView()
     : state.tab === 'report' ? reviewView()
-    : actsView();
+    : settingsView();
 
   app.className = av ? 'anim' : '';
   app.innerHTML = `<div class="view${av ? ' enter' : ''}">${body}</div>` +
@@ -49,6 +49,7 @@ export function render(): void {
     (state.sheet ? sheetView(as) : '') +
     (state.closing ? closeView(as) : '') +
     (state.psheet ? periodSheet() : '') +
+    (state.cs ? catEditSheet(as) : '') +
     (state.toast ? `<div class="toast" role="status">${esc(state.toast)}</div>` : '');
 
   scheduleSave(collect(state));
@@ -80,7 +81,7 @@ export function toast(m: string): void {
 }
 
 export function openSheet(o: Partial<SheetEntry>): void {
-  const first = state.acts[0]?.id ?? 'work';
+  const first = state.acts.find(a => !a.arch)?.id ?? state.acts[0]?.id ?? UNCAT;
   state.sheet = Object.assign(
     { id: null, track: 'plan', day: state.day, start: 540, end: 570, name: '', act: first, sub: null, planId: null },
     o

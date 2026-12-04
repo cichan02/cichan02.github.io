@@ -1,33 +1,127 @@
-import { describe, expect, it } from 'vitest';
-import { actsView } from '../src/views/settings';
+import { describe, expect, it, beforeEach } from 'vitest';
+import { settingsView } from '../src/views/settings';
+import { sheetView, catEditSheet } from '../src/views/sheets';
 import { reviewView } from '../src/views/report';
 import { TODAY } from '../src/dates';
 import { state } from '../src/state';
 import { SW } from '../src/constants';
 
-describe('actsView custom color picker', () => {
-  it('renders the custom color swatch with a native color input', () => {
-    state.newColor = SW[0] ?? '#3B7BF6';
-    const html = actsView();
-    expect(html).toContain('id="na-color-sw"');
-    expect(html).toContain('type="color"');
-    // preset selected: swatch not marked .on
-    expect(html).not.toMatch(/class="swc[^"]*on"/);
+describe('settings main screen', () => {
+  it('shows the categories drill-down and backup rows', () => {
+    state.cats = false;
+    const html = settingsView();
+    expect(html).toContain('data-a="cats"');
+    expect(html).toContain('Export backup');
+    expect(html).toContain('Import backup');
+    expect(html).toContain('id="impfile"');
+    expect(html).toContain('Reset all data');
   });
 
-  it('marks the swatch selected when the color is outside the palette', () => {
-    state.newColor = '#123ABC';
-    const html = actsView();
-    expect(html).toMatch(/class="swc on"/);
-    expect(html).toContain('value="#123ABC"');
+  it('renders the categories drill-down with parents, expand, add and drag handle', () => {
+    state.cats = true;
+    state.catOpen = null;
+    const html = settingsView();
+    expect(html).toContain('data-a="catsback"');
+    expect(html).toContain('data-a="cnew"');
+    expect(html).toContain('data-a="cedit"');
+    expect(html).toContain('data-a="catx"');
+    expect(html).toContain('data-a="snew"');
+    expect(html).toContain('class="dnd"');
   });
 
-  it('falls back to the first palette color for invalid values', () => {
-    state.newColor = 'not-a-color';
-    const html = actsView();
-    expect(html).toMatch(/value="#3B7BF6"/);
+  it('strikes through archived parents and shows subs of the expanded one', () => {
+    state.cats = true;
+    state.acts = [
+      { id: 'work', n: 'Work', c: '#3B7BF6', i: 'work', arch: true, subs: [] },
+      { id: 'food', n: 'Meals', c: '#E26FA6', i: 'food', arch: false, subs: [{ id: 's1', n: 'Snacks', i: 'cart', arch: true }] }
+    ];
+    state.catOpen = 'food';
+    const html = settingsView();
+    expect(html).toMatch(/<span class="nm arch">Work<\/span>/);
+    expect(html).toContain('data-act="food"');
+    expect(html).toMatch(/<span class="nm arch">Snacks<\/span>/);
   });
 
+  beforeEach(() => {
+    state.cats = false;
+    state.catOpen = null;
+    state.acts = [
+      { id: 'work', n: 'Work', c: '#3B7BF6', i: 'work', arch: false, subs: [] },
+      { id: 'food', n: 'Meals', c: '#E26FA6', i: 'food', arch: false, subs: [] }
+    ];
+    state.blocks = [];
+  });
+});
+
+describe('category editor sheet', () => {
+  beforeEach(() => {
+    state.acts = [
+      { id: 'work', n: 'Work', c: '#3B7BF6', i: 'work', arch: false, subs: [] },
+      { id: 'food', n: 'Meals', c: '#E26FA6', i: 'food', arch: false, subs: [] }
+    ];
+    state.blocks = [{ id: 'b1', track: 'plan', day: TODAY(), start: 480, end: 540, act: 'work' }];
+    state.cs = null;
+  });
+
+  it('parent editor: has title, icon, colour, goal, archive and usage counter', () => {
+    state.cs = { kind: 'parent', id: 'work', parent: null, title: 'Work', icon: 'work', color: '#3B7BF6', goal: '3', arch: false, iconOpen: false, colorOpen: false };
+    const html = catEditSheet(false);
+    expect(html).toContain('id="cs-title"');
+    expect(html).toContain('data-a="csicopen"');
+    expect(html).toContain('data-a="cscopen"');
+    expect(html).toContain('id="cs-goal"');
+    expect(html).toContain('data-a="csarch"');
+    expect(html).toContain('data-a="csdel"');
+    expect(html).toContain('Entries: 1');
+  });
+
+  it('sub editor: parent selector, icon, no colour row, inherits parent colour', () => {
+    state.acts[0]?.subs.push({ id: 's1', n: 'Snacks', i: 'cart', arch: false });
+    state.cs = { kind: 'sub', id: 's1', parent: 'food', title: 'Snacks', icon: 'cart', color: '', goal: '', arch: false, iconOpen: false, colorOpen: false };
+    const html = catEditSheet(false);
+    expect(html).toContain('data-a="csmove"');
+    expect(html).toContain('id="cs-title"');
+    expect(html).not.toContain('data-a="cscopen"');
+    expect(html).not.toContain('id="cs-goal"');
+    // sub inherits parent colour (--c:#E26FA6)
+    expect(html).toMatch(/--c:#E26FA6/);
+  });
+
+  it('save button is disabled while the title is empty', () => {
+    state.cs = { kind: 'parent', id: null, parent: null, title: '', icon: 'star', color: SW[0] ?? '#3B7BF6', goal: '', arch: false, iconOpen: false, colorOpen: false };
+    expect(catEditSheet(false)).toMatch(/class="ib csv off"/);
+    if (state.cs) state.cs.title = 'X';
+    expect(catEditSheet(false)).toMatch(/class="ib csv"/);
+    expect(catEditSheet(false)).not.toMatch(/class="ib csv off"/);
+  });
+});
+
+describe('entry sheet pickers', () => {
+  beforeEach(() => {
+    state.sheet = null;
+    state.acts = [
+      { id: 'work', n: 'Work', c: '#3B7BF6', i: 'work', arch: false, subs: [] },
+      { id: 'old', n: 'Old', c: '#8E96A3', i: 'star', arch: true, subs: [] }
+    ];
+    state.blocks = [];
+  });
+
+  it('offers Uncategorised and hides archived activities, unless selected', () => {
+    state.sheet = { id: null, track: 'plan', day: TODAY(), start: 540, end: 570, name: '', act: 'work', sub: null, planId: null };
+    const html = sheetView(false);
+    expect(html).toContain('data-id="uncat"');
+    expect(html).toContain('Uncategorised');
+    expect(html).not.toContain('data-id="old"');
+  });
+
+  it('keeps a selected archived activity visible in the chips', () => {
+    state.sheet = { id: null, track: 'plan', day: TODAY(), start: 540, end: 570, name: '', act: 'old', sub: null, planId: null };
+    const html = sheetView(false);
+    expect(html).toContain('data-id="old"');
+  });
+});
+
+describe('review compare donut wrapper', () => {
   it('sizes the compare donut inside a .pie wrapper (no overlap with legend)', () => {
     state.tab = 'report';
     state.period = { t: 'day', day: TODAY() };

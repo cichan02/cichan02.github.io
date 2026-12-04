@@ -3,7 +3,9 @@ import { TODAY } from './dates';
 
 export const SKEY = 'doubleDay_v2';
 export const LEGACY_KEY = 'doubleDay_v1';
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
+/** Payload versions accepted by validate() and upgraded to SCHEMA_VERSION. */
+const ACCEPTED_VERSIONS = [2, 3];
 
 /** Data that failed validation — callers must show an error, not overwrite storage. */
 export class DataError extends Error {}
@@ -35,7 +37,7 @@ function validateActivity(raw: unknown): Activity {
       return { id: s.id, n: s.n, i: s.i, arch: s.arch === true };
     });
   }
-  return { id: raw.id, n: raw.n, c: raw.c, i: raw.i, subs };
+  return { id: raw.id, n: raw.n, c: raw.c, i: raw.i, arch: raw.arch === true, subs };
 }
 
 function validateBlock(raw: unknown): Block {
@@ -137,12 +139,13 @@ function validatePeriod(raw: unknown): Period {
 }
 
 /**
- * Validate a parsed payload (schemaVersion 1 or 2). Throws DataError on any
+ * Validate a parsed payload (schemaVersion 2 or 3, or legacy without one).
+ * Older accepted payloads are upgraded in memory; throws DataError on any
  * structural problem so callers can refuse to overwrite the store.
  */
 export function validate(raw: unknown): AppData {
   if (!isObj(raw)) throw new DataError('Not an object');
-  if (raw.schemaVersion !== undefined && raw.schemaVersion !== SCHEMA_VERSION) {
+  if (raw.schemaVersion !== undefined && !ACCEPTED_VERSIONS.includes(raw.schemaVersion as number)) {
     throw new DataError(`Unsupported schemaVersion: ${String(raw.schemaVersion)}`);
   }
   if (!Array.isArray(raw.acts)) throw new DataError('acts: expected an array');

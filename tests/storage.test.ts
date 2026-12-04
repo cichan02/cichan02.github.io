@@ -24,8 +24,8 @@ import { state } from '../src/state';
 import type { AppData } from '../src/types';
 
 const data = (over: Partial<AppData> = {}): AppData => ({
-  schemaVersion: 2,
-  acts: [{ id: 'work', n: 'Work', c: '#3B7BF6', i: 'work', subs: [] }],
+  schemaVersion: 3,
+  acts: [{ id: 'work', n: 'Work', c: '#3B7BF6', i: 'work', arch: false, subs: [] }],
   blocks: [{ id: 'b1', track: 'plan', day: '2026-01-05', start: 480, end: 540, act: 'work' }],
   notes: { '2026-01-05': 'ok' },
   closed: { '2026-01-05': true },
@@ -71,7 +71,7 @@ describe('legacy doubleDay_v1 migration', () => {
     const res = loadData();
     expect(res.error).toBeNull();
     expect(res.data?.blocks).toHaveLength(1);
-    expect(res.data?.schemaVersion).toBe(2);
+    expect(res.data?.schemaVersion).toBe(3);
   });
 
   it('prefers the new key over the legacy key', () => {
@@ -93,6 +93,29 @@ describe('validation', () => {
 
   it('rejects unknown schemaVersion', () => {
     expect(() => validate({ schemaVersion: 99, acts: [], blocks: [] })).toThrow(DataError);
+  });
+
+  it('migrates schemaVersion 2: archives default to false and version bumps', () => {
+    const v2 = {
+      schemaVersion: 2,
+      acts: [
+        { id: 'work', n: 'Work', c: '#3B7BF6', i: 'work', subs: [{ id: 's1', n: 'Deep', i: 'code' }] },
+        { id: 'old', n: 'Old', c: '#8E96A3', i: 'star', arch: true, subs: [] }
+      ],
+      blocks: [],
+      notes: {},
+      closed: {},
+      goals: {},
+      timers: {},
+      pomodoro: null,
+      period: { t: 'week', day: '2026-01-05' },
+      rmode: 'breakdown'
+    };
+    const res = validate(v2);
+    expect(res.schemaVersion).toBe(3);
+    expect(res.acts[0]?.arch).toBe(false);
+    expect(res.acts[0]?.subs[0]?.arch).toBe(false);
+    expect(res.acts[1]?.arch).toBe(true);
   });
 
   it('rejects bad block ranges and dates', () => {

@@ -1,7 +1,6 @@
-import { ACT0, SW } from './constants';
-import { TODAY } from './dates';
-import { shift } from './dates';
-import type { Block, State, SubActivity } from './types';
+import { ACT0, UNCAT } from './constants';
+import { TODAY, shift } from './dates';
+import type { Activity, Block, State, SubActivity } from './types';
 
 export const state: State = {
   tab: 'today',
@@ -26,12 +25,9 @@ export const state: State = {
   psec: null,
   rmode: 'breakdown',
   custom: { start: shift(TODAY(), -6), end: TODAY() },
-  openAct: null,
-  newSubFor: null,
-  newSubIcon: 'star',
-  newName: '',
-  newColor: SW[7] ?? '#14A9B8',
-  newIcon: 'star',
+  cats: false,
+  catOpen: null,
+  cs: null,
   toast: '',
   scroll: null,
   animView: true,
@@ -43,9 +39,12 @@ export const state: State = {
   corrupted: null
 };
 
-/** Activity by id with a graceful fallback for deleted ones. */
-export const actOf = (id: string) =>
-  state.acts.find(a => a.id === id) ?? { id, n: 'Deleted', c: '#8E96A3', i: 'star', subs: [] };
+/** The built-in fallback shown for entries whose category was trashed. */
+export const UNCAT_ACT: Activity = { id: UNCAT, n: 'Uncategorised', c: '#8E96A3', i: 'uncat', arch: false, subs: [] };
+
+/** Activity by id; unknown ids (trashed categories) fall back to Uncategorised. */
+export const actOf = (id: string): Activity =>
+  state.acts.find(a => a.id === id) ?? { ...UNCAT_ACT, id };
 
 export const subOf = (actId: string, subId: string | null | undefined): SubActivity | null =>
   (subId && (actOf(actId).subs ?? []).find(s => s.id === subId)) || null;

@@ -37,11 +37,11 @@ export function pomClockText(): string {
 /** Per-activity recording chips + pomodoro countdown (countdown, not stopwatch). */
 export function recordCard(): string {
   const p = state.pomodoro;
-  const chips = state.acts.map(a => {
+  const chips = state.acts.filter(a => !a.arch).map(a => {
     const rec = state.timers[a.id];
     const on = !!rec;
     return `<button class="chip${on ? ' on' : ''}" style="--c:${a.c}" data-a="toggletimer" data-id="${a.id}" aria-label="${on ? 'Stop recording' : 'Record'} ${esc(a.n)}">${ico(a)}${esc(a.n)}${on ? '<span class="rec"></span>' : ''}</button>`;
-  }).join('');
+  }).join('') || '<span class="small mute">No active categories — add one in Settings.</span>';
   const pom = p
     ? `<div class="row" style="margin-top:12px"><div><div class="small mute">${p.mode === 'focus' ? 'Focus' : 'Break'} · ${esc(actOf(p.act).n)}</div><div class="clock" id="pomclock">${pomClockText()}</div></div><span class="sp"></span><button class="btn dng" data-a="pomstop">Stop</button></div>`
     : `<div class="row" style="margin-top:12px"><div class="seg" style="flex:1">${[25, 5].map(m => `<button class="${state.pomDur === m ? 'on' : ''}" data-a="pomdur" data-v="${m}">${m === 25 ? 'Focus' : 'Break'} ${m}</button>`).join('')}</div><button class="btn pri" data-a="pomstart">Start</button></div>`;

@@ -1,4 +1,4 @@
-import { D0, D1 } from './constants';
+import { D0, D1, UNCAT } from './constants';
 import { daysBetween, lastDays, shift, TODAY, weekStartOf, dkey, pad } from './dates';
 import type { Block, DonutItem, Period, StatsResult, Timer, Track } from './types';
 
@@ -146,3 +146,33 @@ export const periodDays = (blocks: Block[], p: Period): string[] => {
   const first = ds[0];
   return first && ds.length ? daysBetween(first, ds[ds.length - 1] ?? first) : [];
 };
+
+/* ---------- category helpers (pure) ---------- */
+
+/** Copy of a block without its subcategory reference. */
+const dropSub = (b: Block): Block => {
+  const out: Block = { id: b.id, track: b.track, day: b.day, start: b.start, end: b.end, act: b.act };
+  if (b.name) out.name = b.name;
+  if (b.status) out.status = b.status;
+  if (b.live) out.live = b.live;
+  return out;
+};
+
+/** Entries referencing a category, or one of its subcategories. */
+export const countEntries = (blocks: Block[], actId: string, subId?: string | null): number =>
+  blocks.filter(b => b.act === actId && (subId ? b.sub === subId : true)).length;
+
+/**
+ * A trashed category's entries are re-pointed to the Uncategorised stub;
+ * their subcategory links are dropped too. Pure: returns a new array.
+ */
+export const trashToUncat = (blocks: Block[], actId: string): Block[] =>
+  blocks.map(b => (b.act === actId ? { ...dropSub(b), act: UNCAT } : b));
+
+/** A trashed subcategory's entries keep their parent but lose the sub link. */
+export const clearSubEntries = (blocks: Block[], subId: string): Block[] =>
+  blocks.map(b => (b.sub === subId ? dropSub(b) : b));
+
+/** Moving a subcategory to another parent rewrites `act` on its entries. */
+export const moveSubEntries = (blocks: Block[], subId: string, fromAct: string, toAct: string): Block[] =>
+  blocks.map(b => (b.sub === subId && b.act === fromAct ? { ...b, act: toAct } : b));

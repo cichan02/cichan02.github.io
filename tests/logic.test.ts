@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { daysBetween, fmt, parseKey, shift, toMin, weekStartOf, lastDays, hm } from '../src/dates';
-import { getBlocks, liveBlock, mkBlock, periodDays, place, stats } from '../src/logic';
+import { getBlocks, liveBlock, mkBlock, periodDays, place, stats, countEntries, trashToUncat, clearSubEntries, moveSubEntries } from '../src/logic';
 import { D0 } from '../src/constants';
 import type { Block, Period } from '../src/types';
 
@@ -209,5 +209,60 @@ describe('periodDays()', () => {
   it('range period uses last n days from today', () => {
     const days = periodDays([], { t: 'range', n: 3 });
     expect(days).toHaveLength(3);
+  });
+});
+
+describe('category helpers', () => {
+  it('countEntries counts category entries, optionally per subcategory', () => {
+    const blocks = [
+      PLAN('p1', 480, 540, 'work'),
+      ACTUAL('a1', 480, 540, 'work'),
+      blk({ id: 'p2', track: 'plan', day: '2026-01-05', start: 600, end: 660, act: 'work', sub: 's1' }),
+      PLAN('p3', 720, 780, 'study')
+    ];
+    expect(countEntries(blocks, 'work')).toBe(3);
+    expect(countEntries(blocks, 'work', 's1')).toBe(1);
+    expect(countEntries(blocks, 'rest')).toBe(0);
+  });
+
+  it('trashToUncat re-points entries to Uncategorised and drops sub links', () => {
+    const blocks = [
+      PLAN('p1', 480, 540, 'work'),
+      blk({ id: 'p2', track: 'plan', day: '2026-01-05', start: 600, end: 660, act: 'work', sub: 's1', name: 'Deep', status: 'done' }),
+      PLAN('p3', 720, 780, 'study')
+    ];
+    const out = trashToUncat(blocks, 'work');
+    expect(out).toHaveLength(3);
+    const moved = out.filter(b => b.act === 'uncat');
+    expect(moved).toHaveLength(2);
+    expect(moved.every(b => b.sub === undefined)).toBe(true);
+    expect(moved.find(b => b.id === 'p2')?.name).toBe('Deep');
+    expect(moved.find(b => b.id === 'p2')?.status).toBe('done');
+    expect(out.find(b => b.id === 'p3')?.act).toBe('study');
+    // pure: input untouched
+    expect(blocks[0]?.act).toBe('work');
+  });
+
+  it('clearSubEntries keeps the parent but loses the sub link', () => {
+    const blocks = [
+      blk({ id: 'p1', track: 'plan', day: '2026-01-05', start: 480, end: 540, act: 'work', sub: 's1' }),
+      PLAN('p2', 600, 660, 'work')
+    ];
+    const out = clearSubEntries(blocks, 's1');
+    expect(out[0]?.act).toBe('work');
+    expect(out[0]?.sub).toBeUndefined();
+    expect(out[1]?.sub).toBeUndefined();
+  });
+
+  it('moveSubEntries rewrites the parent on the moved sub\'s entries', () => {
+    const blocks = [
+      blk({ id: 'p1', track: 'plan', day: '2026-01-05', start: 480, end: 540, act: 'work', sub: 's1' }),
+      blk({ id: 'p2', track: 'actual', day: '2026-01-06', start: 600, end: 660, act: 'work', sub: 's1' }),
+      blk({ id: 'p3', track: 'plan', day: '2026-01-05', start: 720, end: 780, act: 'food', sub: 's1' })
+    ];
+    const out = moveSubEntries(blocks, 's1', 'work', 'food');
+    expect(out.find(b => b.id === 'p1')?.act).toBe('food');
+    expect(out.find(b => b.id === 'p2')?.act).toBe('food');
+    expect(out.find(b => b.id === 'p3')?.act).toBe('food'); // other parents untouched
   });
 });

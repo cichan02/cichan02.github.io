@@ -14,6 +14,8 @@ export interface Activity {
   n: string;
   c: string;
   i: string;
+  /** Archived categories are hidden from pickers but keep their entry history. */
+  arch: boolean;
   subs: SubActivity[];
 }
 
@@ -108,10 +110,22 @@ export interface AppData {
   rmode: RMode;
 }
 
-export interface BackupFile {
-  app: 'double-day';
-  exportedAt: string;
-  data: AppData;
+/** Mutable fields of the category editor sheet (create or edit). */
+export interface CatSheet {
+  kind: 'parent' | 'sub';
+  /** Category id in edit mode; null in create mode. */
+  id: string | null;
+  /** Parent id: fixed for parents, selectable for subcategories. */
+  parent: string | null;
+  title: string;
+  icon: string;
+  /** Parent kind only; subcategories inherit the parent's color. */
+  color: string;
+  /** Weekly goal in hours, kept as the raw input string. */
+  goal: string;
+  arch: boolean;
+  iconOpen: boolean;
+  colorOpen: boolean;
 }
 
 /** Mutable application state: persisted data + UI-only fields. */
@@ -133,12 +147,12 @@ export interface State extends Omit<AppData, 'schemaVersion'> {
   psec: string | null;
   rmode: 'breakdown' | 'compare';
   custom: CustomRange;
-  openAct: string | null;
-  newSubFor: string | null;
-  newSubIcon: string;
-  newName: string;
-  newColor: string;
-  newIcon: string;
+  /** Settings tab drill-down: the categories screen is open. */
+  cats: boolean;
+  /** Parent category expanded to show its subcategories. */
+  catOpen: string | null;
+  /** Category/subcategory editor sheet. */
+  cs: CatSheet | null;
   toast: string;
   scroll: number | null;
   animView: boolean;

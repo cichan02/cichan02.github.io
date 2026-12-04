@@ -1,13 +1,11 @@
-import { D0, D1, PX } from './constants';
+import { ACT0, D0, D1, PX, SW, UNCAT } from './constants';
 import { dkey, fmt, hm, nowMin, shift, toMin, TODAY } from './dates';
-import { iconKeys } from './icons';
-import { liveBlock, mkBlock, place } from './logic';
+import { clearSubEntries, countEntries, liveBlock, mkBlock, moveSubEntries, place, trashToUncat } from './logic';
 import { actOf, state } from './state';
 import { collect, flushSave, makeBackup, parseBackup, saveData, DataError } from './storage';
 import { openSheet, render, switchView, toast } from './ui';
-import { ACT0 } from './constants';
 
-import type { Block } from './types';
+import type { Block, CatSheet } from './types';
 
 /** Every value a [data-a] element can carry. */
 type Action =
@@ -22,8 +20,8 @@ type Action =
   | 'shclose' | 'shtrack' | 'shact' | 'shsub' | 'shdel' | 'shsave'
   | 'close' | 'clclose' | 'clsave'
   | 'expdata' | 'resetall'
-  | 'opact' | 'addsubopen' | 'sicon' | 'addsub' | 'archsub' | 'delsub'
-  | 'ncolor' | 'nicon' | 'addact' | 'delact';
+  | 'cats' | 'catsback' | 'cnew' | 'catx' | 'cedit' | 'snew' | 'sedit'
+  | 'csclose' | 'cssave' | 'csarch' | 'csdel' | 'csmove' | 'csicon' | 'cscolor' | 'csicopen' | 'cscopen';
 
 interface Ctx {
   v: string | null;
@@ -79,6 +77,11 @@ export function finalizePomodoro(): void {
   toast(b ? `${msg} · ${hm(b.end - b.start)} recorded` : msg);
 }
 
+/** Editor sheet state with defaults for every field. */
+function mkCatSheet(o: Partial<CatSheet>): CatSheet {
+  return { kind: 'parent', id: null, parent: null, title: '', icon: 'star', color: SW[0] ?? '#3B7BF6', goal: '', arch: false, iconOpen: false, colorOpen: false, ...o };
+}
+
 /**
  * Exhaustive handler table: the compiler flags any Action without an entry.
  */
@@ -88,11 +91,16 @@ const ACTIONS: Record<Action, Handler> = {
     state.sheet = null;
     state.closing = false;
     state.psheet = false;
+    state.cs = null;
     render();
   },
   tab: ({ v }) => {
     if (!v || state.tab === v) return;
     state.tab = v as typeof state.tab;
+    // Leave the categories drill-down and any editor behind.
+    state.cats = false;
+    state.catOpen = null;
+    state.cs = null;
     switchView();
   },
   calmode: ({ v }) => { if (v === 'month' || v === 'year') { state.calMode = v; render(); } },
@@ -335,70 +343,127 @@ const ACTIONS: Record<Action, Handler> = {
     saveData(collect(state));
     render();
   },
-  opact: ({ id }) => {
-    if (!id) return;
-    state.openAct = state.openAct === id ? null : id;
-    state.newSubFor = null;
+  /* ---------- categories: list screen ---------- */
+  cats: () => { state.cats = true; switchView(); },
+  catsback: () => { state.cats = false; state.catOpen = null; switchView(); },
+  cnew: () => {
+    state.cs = mkCatSheet({ kind: 'parent', id: null, parent: null, icon: 'star', color: SW[0] ?? '#3B7BF6' });
+    state.animSheet = true;
     render();
   },
-  addsubopen: ({ id }) => {
-    if (!id) return;
-    state.openAct = id;
-    state.newSubFor = state.newSubFor === id ? null : id;
-    state.newSubIcon = actOf(id).i;
+  catx: ({ id }) => { if (id) { state.catOpen = state.catOpen === id ? null : id; render(); } },
+  cedit: ({ id }) => {
+    const a = state.acts.find(x => x.id === id);
+    if (!a) return;
+    state.cs = mkCatSheet({ kind: 'parent', id: a.id, parent: null, title: a.n, icon: a.i, color: a.c, goal: state.goals[a.id] != null ? String(state.goals[a.id]) : '', arch: a.arch });
+    state.animSheet = true;
     render();
   },
-  sicon: () => {
-    const keys = iconKeys();
-    state.newSubIcon = keys[(keys.indexOf(state.newSubIcon) + 1) % keys.length] ?? 'star';
+  snew: ({ id }) => {
+    const a = state.acts.find(x => x.id === id);
+    if (!a) return;
+    state.catOpen = a.id;
+    state.cs = mkCatSheet({ kind: 'sub', id: null, parent: a.id, icon: a.i });
+    state.animSheet = true;
     render();
   },
-  addsub: () => {
-    const el = document.getElementById('ns-name');
-    const n = ((el instanceof HTMLInputElement && el.value) || '').trim();
-    if (!n) { toast('Enter a name'); return; }
-    const a = state.acts.find(x => x.id === state.newSubFor);
-    if (!a) { render(); return; }
-    a.subs.push({ id: 's' + Date.now(), n, i: state.newSubIcon, arch: false });
-    state.newSubFor = null;
-    toast('Subcategory added');
-  },
-  archsub: ({ act, id }) => {
+  sedit: ({ act, id }) => {
     const a = state.acts.find(x => x.id === act);
     const s = a?.subs.find(x => x.id === id);
-    if (a && s) { s.arch = !s.arch; toast(s.arch ? `${s.n} archived` : `${s.n} unarchived`); return; }
+    if (!a || !s) return;
+    state.catOpen = a.id;
+    state.cs = mkCatSheet({ kind: 'sub', id: s.id, parent: a.id, title: s.n, icon: s.i, arch: s.arch });
+    state.animSheet = true;
     render();
   },
-  delsub: ({ act, id }) => {
-    const a = state.acts.find(x => x.id === act);
-    if (!a) { render(); return; }
-    const s = a.subs.find(x => x.id === id);
-    a.subs = a.subs.filter(x => x.id !== id);
-    toast(s ? `${s.n} deleted` : 'Deleted');
+
+  /* ---------- categories: editor sheet ---------- */
+  csclose: () => { state.cs = null; render(); },
+  csicopen: () => { if (state.cs) { state.cs.iconOpen = !state.cs.iconOpen; render(); } },
+  cscopen: () => { if (state.cs) { state.cs.colorOpen = !state.cs.colorOpen; render(); } },
+  csicon: ({ v }) => { if (state.cs && v) { state.cs.icon = v; render(); } },
+  cscolor: ({ v }) => { if (state.cs && v) { state.cs.color = v; state.cs.colorOpen = false; render(); } },
+  csarch: () => { if (state.cs) { state.cs.arch = !state.cs.arch; render(); } },
+  csmove: ({ id }) => {
+    if (state.cs && id && id !== state.cs.parent) { state.cs.parent = id; render(); }
   },
-  ncolor: ({ v }) => { if (v) { state.newColor = v; render(); } },
-  nicon: ({ v }) => { if (v) { state.newIcon = v; render(); } },
-  addact: () => {
-    const n = (state.newName || '').trim();
-    if (!n) { toast('Enter a name'); return; }
-    state.acts.push({ id: 'a' + Date.now(), n, c: state.newColor, i: state.newIcon, subs: [] });
-    state.newName = '';
-    render();
-  },
-  delact: ({ id }) => {
-    if (!id) return;
-    if (state.acts.length <= 1) { toast('Add another activity first'); return; }
-    const nm = actOf(id).n;
-    state.acts = state.acts.filter(x => x.id !== id);
-    delete state.goals[id];
-    if (state.timers[id]) {
-      const timers = { ...state.timers };
-      delete timers[id];
-      state.timers = timers;
+  cssave: () => {
+    const cs = state.cs;
+    if (!cs) return;
+    const title = cs.title.trim();
+    if (!title) { toast('Enter a name'); return; }
+    if (cs.kind === 'parent') {
+      if (cs.id) {
+        const a = state.acts.find(x => x.id === cs.id);
+        if (!a) { state.cs = null; render(); return; }
+        a.n = title;
+        a.i = cs.icon;
+        a.c = cs.color;
+        a.arch = cs.arch;
+        const g = parseFloat(cs.goal);
+        if (Number.isFinite(g) && g > 0) state.goals[a.id] = g;
+        else delete state.goals[a.id];
+      } else {
+        const id = 'a' + Date.now();
+        state.acts.push({ id, n: title, c: cs.color, i: cs.icon, arch: cs.arch, subs: [] });
+        const g = parseFloat(cs.goal);
+        if (Number.isFinite(g) && g > 0) state.goals[id] = g;
+      }
+    } else {
+      const parent = state.acts.find(x => x.id === cs.parent);
+      if (!parent) { toast('Pick a parent category'); return; }
+      if (cs.id) {
+        const from = state.acts.find(x => x.subs.some(s => s.id === cs.id));
+        const s = from?.subs.find(x => x.id === cs.id);
+        if (!from || !s) { state.cs = null; render(); return; }
+        s.n = title;
+        s.i = cs.icon;
+        s.arch = cs.arch;
+        if (from.id !== parent.id) {
+          from.subs = from.subs.filter(x => x.id !== s.id);
+          parent.subs.push(s);
+          state.blocks = moveSubEntries(state.blocks, s.id, from.id, parent.id);
+        }
+      } else {
+        parent.subs.push({ id: 's' + Date.now(), n: title, i: cs.icon, arch: cs.arch });
+        state.catOpen = parent.id;
+      }
     }
-    if (state.pomodoro?.act === id) state.pomodoro = null;
-    if (state.pomAct === id) state.pomAct = state.acts[0]?.id ?? 'work';
-    toast(`${nm} deleted`);
+    state.cs = null;
+    toast('Saved');
+    render();
+  },
+  csdel: () => {
+    const cs = state.cs;
+    if (!cs?.id) return;
+    if (cs.kind === 'parent') {
+      const a = actOf(cs.id);
+      const n = countEntries(state.blocks, cs.id);
+      if (!confirm(`Delete "${a.n}"? Its ${n} ${n === 1 ? 'entry' : 'entries'} move to Uncategorised.`)) return;
+      state.blocks = trashToUncat(state.blocks, cs.id);
+      delete state.goals[cs.id];
+      if (state.timers[cs.id]) {
+        const timers = { ...state.timers };
+        delete timers[cs.id];
+        state.timers = timers;
+      }
+      if (state.pomodoro?.act === cs.id) state.pomodoro = null;
+      if (state.pomAct === cs.id) state.pomAct = state.acts.find(x => x.id !== cs.id && !x.arch)?.id ?? UNCAT;
+      state.acts = state.acts.filter(x => x.id !== cs.id);
+      if (state.catOpen === cs.id) state.catOpen = null;
+      toast(`${a.n} deleted`);
+    } else {
+      const from = state.acts.find(x => x.subs.some(s => s.id === cs.id));
+      const s = from?.subs.find(x => x.id === cs.id);
+      if (!from || !s) { state.cs = null; render(); return; }
+      const n = countEntries(state.blocks, from.id, s.id);
+      if (!confirm(`Delete "${s.n}"? Its ${n} ${n === 1 ? 'entry stays' : 'entries stay'} in "${from.n}".`)) return;
+      state.blocks = clearSubEntries(state.blocks, s.id);
+      from.subs = from.subs.filter(x => x.id !== s.id);
+      toast(`${s.n} deleted`);
+    }
+    state.cs = null;
+    render();
   }
 };
 
@@ -406,6 +471,10 @@ const ACTIONS: Record<Action, Handler> = {
 interface Drag { col: HTMLElement; track: string; a: number; s: number; e: number }
 let drag: Drag | null = null;
 let suppress = false;
+
+/* ---------- category reorder (drag handle) ---------- */
+interface CatDrag { id: string; target: string | null }
+let catDrag: CatDrag | null = null;
 
 const minAt = (col: HTMLElement, y: number): number => {
   const r = col.getBoundingClientRect();
@@ -488,12 +557,14 @@ export function initActions(app: HTMLElement): void {
     const el = e.target as HTMLInputElement | HTMLTextAreaElement;
     if (el.id === 'sh-name' && state.sheet) state.sheet.name = el.value;
     else if (el.id === 'cl-note') { state.notes[state.day] = el.value; flushSave(collect(state)); }
-    else if (el.id === 'na-name') state.newName = el.value;
-    else if (el.id === 'na-color') {
+    else if (el.id === 'cs-title' && state.cs) state.cs.title = el.value;
+    else if (el.id === 'cs-color') {
       // Live preview without render(): rebuilding the DOM would close the
       // open native color dialog.
-      state.newColor = el.value;
-      const sw = document.getElementById('na-color-sw');
+      if (state.cs) state.cs.color = el.value;
+      const dot = document.getElementById('cs-dot');
+      const sw = document.getElementById('cs-color-sw');
+      if (dot instanceof HTMLElement) dot.style.setProperty('--c', el.value);
       if (sw instanceof HTMLElement) sw.style.setProperty('--c', el.value);
     }
   });
@@ -507,7 +578,8 @@ export function initActions(app: HTMLElement): void {
       importBackup(f);
       return;
     }
-    if (id === 'na-color') { state.newColor = v; render(); return; }
+    if (id === 'cs-color' && state.cs) { state.cs.color = v; state.cs.colorOpen = false; render(); return; }
+    if (id === 'cs-goal' && state.cs) { state.cs.goal = v; return; }
     if (id === 'sh-start' && v && state.sheet) {
       state.sheet.start = toMin(v);
       // Auto-adjust End when it no longer follows Start, but do it in place:
@@ -523,16 +595,18 @@ export function initActions(app: HTMLElement): void {
       state.sheet.end = v === '00:00' ? 1440 : toMin(v);
     } else if (id === 'pc-start') state.custom.start = v;
     else if (id === 'pc-end') state.custom.end = v;
-    else if (id?.startsWith('goal-')) {
-      const k = id.slice(5);
-      const n = parseFloat(v);
-      if (n > 0) state.goals[k] = n;
-      else delete state.goals[k];
-      render();
-    }
   });
 
   app.addEventListener('pointerdown', e => {
+    // Category reorder drag: works for mouse and touch, handle only.
+    const h = (e.target as Element | null)?.closest?.('.dnd') as HTMLElement | null;
+    if (h?.dataset.id) {
+      e.preventDefault();
+      catDrag = { id: h.dataset.id, target: null };
+      h.closest('[data-catrow]')?.classList.add('lift');
+      h.setPointerCapture(e.pointerId);
+      return;
+    }
     if (e.pointerType === 'touch' || e.button !== 0) return;
     const col = (e.target as Element | null)?.closest?.('.col') as HTMLElement | null;
     if (!col || (e.target as Element)?.closest?.('.blk')) return;
@@ -543,6 +617,16 @@ export function initActions(app: HTMLElement): void {
   });
 
   app.addEventListener('pointermove', e => {
+    if (catDrag) {
+      const el = document.elementFromPoint(e.clientX, e.clientY)?.closest?.('[data-catrow]') as HTMLElement | null;
+      const t = el?.dataset.catrow ?? null;
+      if (t !== catDrag.target) {
+        document.querySelectorAll('[data-catrow].over').forEach(x => x.classList.remove('over'));
+        catDrag.target = t;
+        if (t && t !== catDrag.id) el?.classList.add('over');
+      }
+      return;
+    }
     if (!drag) return;
     const m = minAt(drag.col, e.clientY);
     drag.s = Math.min(drag.a, m);
@@ -550,7 +634,26 @@ export function initActions(app: HTMLElement): void {
     drawSel();
   });
 
+  const endCatDrag = (): void => {
+    if (!catDrag) return;
+    const { id, target } = catDrag;
+    document.querySelectorAll('[data-catrow].lift,[data-catrow].over').forEach(x => x.classList.remove('lift', 'over'));
+    catDrag = null;
+    if (target && target !== id) {
+      const from = state.acts.findIndex(a => a.id === id);
+      const to = state.acts.findIndex(a => a.id === target);
+      if (from >= 0 && to >= 0) {
+        const acts = [...state.acts];
+        const moved = acts.splice(from, 1)[0];
+        if (moved) acts.splice(to, 0, moved);
+        state.acts = acts;
+      }
+    }
+    render();
+  };
+
   app.addEventListener('pointerup', () => {
+    if (catDrag) { endCatDrag(); return; }
     if (!drag) return;
     const d = drag;
     drag = null;
@@ -560,7 +663,14 @@ export function initActions(app: HTMLElement): void {
       track: d.track as 'plan' | 'actual',
       start: d.s,
       end: Math.min(d.e, D1),
-      act: d.track === 'actual' ? (state.pomAct || state.acts[0]?.id || 'work') : (state.acts[0]?.id ?? 'work')
+      act: d.track === 'actual' ? (state.pomAct || state.acts.find(a => !a.arch)?.id || UNCAT) : (state.acts.find(a => !a.arch)?.id ?? UNCAT)
     });
+  });
+
+  app.addEventListener('pointercancel', () => {
+    if (catDrag) {
+      document.querySelectorAll('[data-catrow].lift,[data-catrow].over').forEach(x => x.classList.remove('lift', 'over'));
+      catDrag = null;
+    }
   });
 }
