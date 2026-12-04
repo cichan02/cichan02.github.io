@@ -21,6 +21,7 @@ export function sheetView(anim: boolean): string {
   const s = state.sheet;
   if (!s) return '';
   const edit = !!s.id;
+  const isPlan = edit && s.track === 'plan';
   return `<div class="bd${anim ? ' enter' : ''}" data-a="backdrop"><div class="sheet" role="dialog" aria-label="Entry"><div class="grab"></div>
     <div class="row"><h2 style="font-size:20px">${edit ? 'Edit entry' : 'New entry'}</h2><span class="sp"></span><button class="ib" style="background:var(--soft)" data-a="shclose" aria-label="Close">${X}</button></div>
     <div class="seg" style="margin-top:12px"><button class="${s.track === 'plan' ? 'on' : ''}" data-a="shtrack" data-v="plan">Plan</button><button class="${s.track === 'actual' ? 'on' : ''}" data-a="shtrack" data-v="actual">Actual</button></div>
@@ -32,7 +33,8 @@ export function sheetView(anim: boolean): string {
     <div class="chips wrap"><button class="chip${!s.sub ? ' on' : ''}" style="--c:${actOf(s.act).c}" data-a="shsub">${ico({ c: actOf(s.act).c, i: actOf(s.act).i, id: 'x', n: 'x', arch: false, subs: [] })}None</button>${(actOf(s.act).subs ?? []).filter(x => !x.arch || x.id === s.sub).map(x => `<button class="chip${s.sub === x.id ? ' on' : ''}" style="--c:${actOf(s.act).c}" data-a="shsub" data-id="${x.id}"><span class="ico" style="--c:${actOf(s.act).c}">${icon(x.i)}</span>${esc(x.n)}</button>`).join('')}</div>` : ''}
     <div class="two"><div><label class="f" for="sh-start">Start</label><input type="time" id="sh-start" step="600" value="${fmt(s.start)}"></div>
     <div><label class="f" for="sh-end">End</label><input type="time" id="sh-end" step="600" value="${s.end >= 1440 ? '00:00' : fmt(s.end)}"></div></div>
-    <div class="row" style="margin-top:20px"><button class="btn pri" style="flex:1;padding:14px;border-radius:16px" data-a="shsave">Save</button>${edit ? '<button class="btn dng" style="padding:14px;border-radius:16px" data-a="shdel">Delete</button>' : ''}</div></div></div>`;
+    <div class="row" style="margin-top:20px"><button class="btn pri" style="flex:1;padding:14px;border-radius:16px" data-a="shsave">Save</button>${edit ? '<button class="btn dng" style="padding:14px;border-radius:16px" data-a="shdel">Delete</button>' : ''}</div>
+    ${isPlan ? `<div class="row" style="margin-top:8px"><button class="btn pri" style="flex:1;padding:14px;border-radius:16px" data-a="shdone" aria-label="Mark done and record as planned">✓ As planned</button><button class="btn" style="flex:1;padding:14px;border-radius:16px" data-a="shskip" aria-label="Mark as skipped">✕ Skip</button></div>` : ''}</div></div>`;
 }
 
 /** Day summary ("Close day") sheet. */

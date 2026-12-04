@@ -15,12 +15,7 @@ function timeline(day: string): string {
       const top = ((b.start - D0) / 10) * PX, h = ((b.end - b.start) / 10) * PX - 2;
       const cls = `blk ${track === 'plan' ? 'p' : 'a'}${b.status === 'skipped' ? ' sk' : ''}${b.live ? ' live' : ''}${b.id === state.pop ? ' pop' : ''}`;
       const mark = b.status === 'done' ? ' ✓' : b.status === 'skipped' ? ' ✕' : '';
-      // Unconfirmed plan entries carry inline ✓/✕ (as planned / skip) right on
-      // the block — available immediately, before the entry even starts.
-      const qa = track === 'plan' && !b.status && !b.live && !state.closed[day] && h >= 26
-        ? `<span class="qa"><button data-a="aspl" data-id="${b.id}" aria-label="Record ${esc(blockName(b))} as planned">✓</button><button class="x" data-a="skip" data-id="${b.id}" aria-label="Skip ${esc(blockName(b))}">✕</button></span>`
-        : '';
-      return `<div class="${cls}" data-a="edit" data-id="${b.id}" style="--c:${a.c};top:${top}px;height:${h}px"><div class="nm">${h >= 26 ? icon(sub ? sub.i : a.i) : ''}<span>${esc(blockName(b))}${mark}</span></div>${h > 38 ? `<div class="tm">${fmt(b.start)}–${fmtE(b.end)}</div>` : ''}${qa}</div>`;
+      return `<button class="${cls}" data-a="edit" data-id="${b.id}" style="--c:${a.c};top:${top}px;height:${h}px"><div class="nm">${h >= 26 ? icon(sub ? sub.i : a.i) : ''}<span>${esc(blockName(b))}${mark}</span></div>${h > 38 ? `<div class="tm">${fmt(b.start)}–${fmtE(b.end)}</div>` : ''}</button>`;
     }).join('')}</div>`;
   let now = '';
   if (day === TODAY()) {
@@ -60,7 +55,7 @@ export function todayView(): string {
     <button class="ib" data-a="prev" aria-label="Previous day">${CH('M15 5l-7 7 7 7')}</button>
     <button class="ib" data-a="next" aria-label="Next day">${CH('M9 5l7 7-7 7')}</button></div>
   ${timeline(d)}
-  <div class="small mute" style="margin:8px 4px 0;text-align:center">${state.closed[d] ? 'Day closed — entries are read-only' : 'Tap a column or drag to select a time range · ✓ / ✕ on a plan entry confirm or skip it'}</div>
+  <div class="small mute" style="margin:8px 4px 0;text-align:center">${state.closed[d] ? 'Day closed — entries are read-only' : 'Tap a column or drag to select a time range · tap a plan entry to confirm (✓) or skip (✕) it'}</div>
   ${d === TODAY() ? recordCard() : ''}
   <div class="row" style="margin-top:12px"><button class="btn pri" data-a="close" style="flex:1;padding:14px;border-radius:16px">${state.closed[d] ? 'Day closed · summary' : 'Close day'}</button></div>`;
 }
