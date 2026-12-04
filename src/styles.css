@@ -10,7 +10,7 @@
 *{box-sizing:border-box}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font);-webkit-tap-highlight-color:transparent;font-variant-numeric:tabular-nums}
-button{font:inherit;color:inherit;cursor:pointer;transition:transform .12s ease,background-color .15s ease,opacity .15s ease}
+button{font:inherit;color:inherit;cursor:pointer;transition:transform .12s ease,background-color .15s ease,opacity .15s ease;touch-action:manipulation}
 button:active{transform:scale(.96)}
 button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 #app{max-width:520px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top)) 16px calc(96px + env(safe-area-inset-bottom))}
@@ -184,8 +184,10 @@ textarea{resize:vertical;min-height:64px}
 .tot b{margin-left:auto;color:var(--acc)}
 .dl{font-size:13.5px;font-weight:800;fill:#fff;text-anchor:middle;dominant-baseline:central}
 .dl.dim{opacity:.35}
-/* tappable breakdown segments */
-.bseg{cursor:pointer;transition:opacity .2s}
+/* tappable breakdown segments: touch-action kills the iOS double-tap-zoom
+   tap delay (SVG circles don't get the fast-tap treatment buttons do) */
+.bseg{cursor:pointer;transition:opacity .2s;touch-action:manipulation}
+.bseg:active{opacity:.55}
 .bseg.dim{opacity:.3}
 .lnk{border:0;background:none;padding:0;font:inherit;font-size:inherit;color:var(--acc);text-decoration:underline}
 .lnk:active{transform:none}

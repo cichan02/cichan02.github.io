@@ -66,36 +66,59 @@ export const getBlocks = (blocks: Block[], day: string, track: Track, timers: Re
   return out.sort((a, b) => a.start - b.start);
 };
 
-/** Plan/actual totals per activity plus overall match, across `days`. */
+/** Plan/actual totals per activity plus overall match, across `days`.
+ *  Single pass: group blocks by day once instead of rescanning the whole
+ *  list per day (noticeable on iPhones with long histories). */
 export const stats = (blocks: Block[], timers: Record<string, Timer>, days: string[]): StatsResult => {
+  const byDay = new Map<string, { p: Block[]; a: Block[] }>();
+  for (const d of days) byDay.set(d, { p: [], a: [] });
+  for (const b of blocks) {
+    const slot = byDay.get(b.day);
+    if (!slot) continue;
+    (b.track === 'plan' ? slot.p : slot.a).push(b);
+  }
+  const minNow = minuteOfDay();
+  for (const k in timers) {
+    const t = timers[k];
+    const slot = t ? byDay.get(t.day) : undefined;
+    if (t && slot) slot.a.push(liveBlock(t, minNow));
+  }
   const P: Record<string, number> = {}, A: Record<string, number> = {};
   let plan = 0, act = 0, match = 0;
-  for (const d of days) {
-    const ps = getBlocks(blocks, d, 'plan', timers);
-    const as = getBlocks(blocks, d, 'actual', timers);
-    for (const p of ps) {
-      const dur = p.end - p.start;
-      P[p.act] = (P[p.act] ?? 0) + dur;
+  for (const { p, a } of byDay.values()) {
+    for (const pl of p) {
+      const dur = pl.end - pl.start;
+      P[pl.act] = (P[pl.act] ?? 0) + dur;
       plan += dur;
-      for (const a of as) if (a.act === p.act) match += ov(p.start, p.end, a.start, a.end);
+      for (const ac of a) if (ac.act === pl.act) match += ov(pl.start, pl.end, ac.start, ac.end);
     }
-    for (const a of as) {
-      const dur = a.end - a.start;
-      A[a.act] = (A[a.act] ?? 0) + dur;
+    for (const ac of a) {
+      const dur = ac.end - ac.start;
+      A[ac.act] = (A[ac.act] ?? 0) + dur;
       act += dur;
     }
   }
   return { P, A, plan, act, match };
 };
 
-/** Match minutes for a single activity over `days`. */
+/** Match minutes for a single activity over `days` (single pass). */
 export const ovAct = (blocks: Block[], timers: Record<string, Timer>, days: string[], actId: string): number => {
-  let m = 0;
-  for (const d of days) {
-    const ps = getBlocks(blocks, d, 'plan', timers).filter(p => p.act === actId);
-    const as = getBlocks(blocks, d, 'actual', timers).filter(a => a.act === actId);
-    for (const p of ps) for (const a of as) m += ov(p.start, p.end, a.start, a.end);
+  const byDay = new Map<string, { p: Block[]; a: Block[] }>();
+  for (const d of days) byDay.set(d, { p: [], a: [] });
+  for (const b of blocks) {
+    if (b.act !== actId) continue;
+    const slot = byDay.get(b.day);
+    if (slot) (b.track === 'plan' ? slot.p : slot.a).push(b);
   }
+  const minNow = minuteOfDay();
+  for (const k in timers) {
+    const t = timers[k];
+    const slot = t ? byDay.get(t.day) : undefined;
+    if (t && slot) slot.a.push(liveBlock(t, minNow));
+  }
+  let m = 0;
+  for (const { p, a } of byDay.values())
+    for (const pl of p) for (const ac of a) m += ov(pl.start, pl.end, ac.start, ac.end);
   return m;
 };
 
