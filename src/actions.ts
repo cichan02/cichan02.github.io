@@ -16,7 +16,7 @@ type Action =
   | 'pgomonth' | 'pmonthback' | 'pgoweek' | 'pweekback' | 'pcapply' | 'pper'
   | 'repprev' | 'repnext'
   | 'edit' | 'aspl' | 'adj' | 'skip'
-  | 'toggletimer' | 'pomdur' | 'pomstart' | 'pomstop' | 'shdone'
+  | 'pomact' | 'pomdur' | 'pomstart' | 'pomstop' | 'shdone'
   | 'shclose' | 'shtrack' | 'shact' | 'shsub' | 'shdel' | 'shsave'
   | 'close' | 'clclose' | 'clsave'
   | 'expdata' | 'resetall'
@@ -223,15 +223,9 @@ const ACTIONS: Record<Action, Handler> = {
     if (p) p.status = 'skipped';
     render();
   },
-  toggletimer: ({ id }) => {
-    if (!id) return;
+  pomact: ({ id }) => {
+    if (!id || state.pomodoro) return;
     state.pomAct = id;
-    if (state.timers[id]) {
-      const b = stopRecording(id);
-      if (b) { state.pop = b.id; toast(`Recorded ${hm(b.end - b.start)}`); }
-    } else {
-      startRecording(id);
-    }
     render();
   },
   pomdur: ({ v }) => {
