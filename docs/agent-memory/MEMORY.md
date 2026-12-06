@@ -24,6 +24,9 @@ Mutable (edit, overwrite, prune and etc.). Keep entries short and actionable.
     subtree; `renderSheet()` open-sheet subtree (scroll preserved);
     `renderGoals()` #goals only; `removeSheets()` for pick-applies.
     Rule: data mutations/sheet mounts → full; UI-only → scoped.
+  - Plan visual language (D-016): going = dashed, 80%, ` •`; done = no
+    outline, 45%, ` ✓`; crossed = solid, 100%, ` ✕` + big ink cross overlay
+    (.blk .xout); strikethrough gone.
   - Domain: activities + subactivities (trash → Uncategorised stub), blocks on
     plan/actual tracks (10-min grid, 06:00–24:00), per-activity stopwatches
     (no UI since 2026-12-06 — pomodoro timer removed for now; `timers` stays

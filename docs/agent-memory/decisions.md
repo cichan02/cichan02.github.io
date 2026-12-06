@@ -215,3 +215,16 @@ module scope; `calInfo` computed once per Plan-tab render and passed into
 Consequences: Same period value may look different depending on render
 scope — none observed; all renders funnel through `afterRender()` so save
 and chip-centering stay uniform. 115 tests green.
+
+D-016 | 2026-12-07 | accepted | New plan visual language (supersedes D-009)
+
+Context: The user redefined the three plan states' looks completely.
+Decision: Still going = dashed outline, 80% opacity, ` •` dot mark; ✓ Stick
+(done) = NO outline (tint only), 45% opacity, ` ✓` mark; ✕ Crossed
+(skipped) = solid outline, 100% opacity, ` ✕` mark, plus a big ink cross
+(`.blk .xout` svg, non-scaling strokes) spanning the whole block. All text
+is normal ink everywhere — strikethrough is gone. Marks apply to plan-track
+blocks only; actual entries stay unmarked.
+Consequences: Done fades away, crossed shouts — opacity ladder 45/80/100.
+Class names (dn/sk) and style-control labels unchanged; only CSS meanings
+and marks moved. 118 tests green.

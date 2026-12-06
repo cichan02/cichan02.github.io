@@ -158,6 +158,36 @@ describe('closed day is read-only', () => {
   });
 });
 
+describe('plan visual language', () => {
+  beforeEach(() => {
+    state.tab = 'today';
+    state.day = TODAY();
+    state.closed = {};
+    state.timers = {};
+    state.blocks = [
+      { id: 'p1', track: 'plan', day: TODAY(), start: 480, end: 540, act: 'work' },
+      { id: 'p2', track: 'plan', day: TODAY(), start: 600, end: 660, act: 'work', status: 'done' },
+      { id: 'p3', track: 'plan', day: TODAY(), start: 700, end: 760, act: 'work', status: 'skipped' },
+      { id: 'a1', track: 'actual', day: TODAY(), start: 800, end: 860, act: 'work' }
+    ];
+  });
+
+  it('marks: going dot, stick check, crossed cross — actual entries unmarked', () => {
+    const html = todayView();
+    expect(html).toMatch(/<span>Work •<\/span>/);
+    expect(html).toMatch(/<span>Work ✓<\/span>/);
+    expect(html).toMatch(/<span>Work ✕<\/span>/);
+    expect(html).toMatch(/<span>Work<\/span>/); // actual has no mark
+    expect(html).not.toMatch(/<span>Work •<\/span><\/div><div class="tm">13:20/); // sanity: dot only on plan p1
+  });
+
+  it('only the crossed entry carries the big cross overlay', () => {
+    const html = todayView();
+    expect(html.match(/class="xout"/g)).toHaveLength(1);
+    expect(html).toMatch(/class="blk p sk" data-a="edit" data-id="p3"[\s\S]*?class="xout"/);
+  });
+});
+
 describe('plan review actions inside the entry sheet', () => {
   beforeEach(() => {
     state.sheet = null;

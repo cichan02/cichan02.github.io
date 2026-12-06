@@ -14,8 +14,13 @@ function timeline(day: string): string {
       const a = actOf(b.act), sub = subOf(b.act, b.sub);
       const top = ((b.start - D0) / 10) * PX, h = ((b.end - b.start) / 10) * PX - 2;
       const cls = `blk ${track === 'plan' ? 'p' : 'a'}${b.status === 'done' ? ' dn' : ''}${b.status === 'skipped' ? ' sk' : ''}${b.live ? ' live' : ''}${b.id === state.pop ? ' pop' : ''}`;
-      const mark = b.status === 'done' ? ' ✓' : b.status === 'skipped' ? ' ✕' : '';
-      return `<button class="${cls}" data-a="edit" data-id="${b.id}" style="--c:${a.c};top:${top}px;height:${h}px"><div class="nm">${h >= 26 ? icon(sub ? sub.i : a.i) : ''}<span>${esc(blockName(b))}${mark}</span></div>${h > 38 ? `<div class="tm">${fmt(b.start)}–${fmtE(b.end)}</div>` : ''}</button>`;
+      const mark = track === 'plan'
+        ? (b.status === 'done' ? ' ✓' : b.status === 'skipped' ? ' ✕' : ' •')
+        : '';
+      const xout = track === 'plan' && b.status === 'skipped'
+        ? '<svg class="xout" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0 100 100M0 100 100 0"/></svg>'
+        : '';
+      return `<button class="${cls}" data-a="edit" data-id="${b.id}" style="--c:${a.c};top:${top}px;height:${h}px"><div class="nm">${h >= 26 ? icon(sub ? sub.i : a.i) : ''}<span>${esc(blockName(b))}${mark}</span></div>${h > 38 ? `<div class="tm">${fmt(b.start)}–${fmtE(b.end)}</div>` : ''}${xout}</button>`;
     }).join('')}</div>`;
   let now = '';
   if (day === TODAY()) {
