@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { daysBetween, fmt, parseKey, shift, toMin, weekStartOf, lastDays, hm } from '../src/dates';
-import { getBlocks, liveBlock, mkBlock, periodDays, place, stats, countEntries, trashToUncat, clearSubEntries, moveSubEntries, reorderActs, goalLogged, goalProgress, goalRange } from '../src/logic';
+import { getBlocks, liveBlock, mkBlock, periodDays, place, stats, countEntries, trashToUncat, clearSubEntries, moveSubEntries, reorderActs, goalLogged, goalProgress, goalRange, periodIsFuture } from '../src/logic';
 import { icon, iconKeys } from '../src/icons';
 import { D0 } from '../src/constants';
 import type { Block, Goal, GoalSel, Period } from '../src/types';
@@ -293,6 +293,22 @@ describe('category helpers', () => {
     expect(reorderActs(acts, 'a', 'a')).toBeNull();
     expect(reorderActs(acts, 'x', 'a')).toBeNull();
     expect(acts.map(x => x.id)).toEqual(['a', 'b', 'c']);
+  });
+});
+
+describe('periodIsFuture', () => {
+  const d = (n: number): string => shift(TODAY(), n);
+  it('flags periods that start after today', () => {
+    expect(periodIsFuture({ t: 'day', day: d(1) })).toBe(true);
+    expect(periodIsFuture({ t: 'day', day: TODAY() })).toBe(false);
+    expect(periodIsFuture({ t: 'week', day: shift(weekStartOf(TODAY()), 7) })).toBe(true);
+    expect(periodIsFuture({ t: 'week', day: TODAY() })).toBe(false);
+    expect(periodIsFuture({ t: 'month', y: 9999, m: 0 })).toBe(true);
+    expect(periodIsFuture({ t: 'year', y: 9999 })).toBe(true);
+    // ranges, custom spans and all-time are never purely future
+    expect(periodIsFuture({ t: 'range', n: 7 })).toBe(false);
+    expect(periodIsFuture({ t: 'custom', start: d(1), end: d(9) })).toBe(false);
+    expect(periodIsFuture({ t: 'all' })).toBe(false);
   });
 });
 

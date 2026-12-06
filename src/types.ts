@@ -179,6 +179,8 @@ export interface State extends Omit<AppData, 'schemaVersion'> {
   pweek: string | null;
   psec: string | null;
   rmode: 'breakdown' | 'compare';
+  /** Last Report chip group visited: relative periods or Last-N days. */
+  chipGroup: 'current' | 'lastN';
   custom: CustomRange;
   /** Settings tab drill-down: the categories screen is open. */
   cats: boolean;

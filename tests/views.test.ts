@@ -1,11 +1,11 @@
 import { describe, expect, it, beforeEach } from 'vitest';
 import { settingsView } from '../src/views/settings';
-import { sheetView, catEditSheet, goalSheet } from '../src/views/sheets';
+import { sheetView, catEditSheet, goalSheet, periodSheet } from '../src/views/sheets';
 import { reviewView } from '../src/views/report';
 import { todayView } from '../src/views/today';
 import { calendarView } from '../src/views/calendar';
 import { goalsSection } from '../src/views/goals';
-import { TODAY, weekStartOf } from '../src/dates';
+import { TODAY, weekStartOf, shift } from '../src/dates';
 import { goalStyle, goalTitle, state } from '../src/state';
 import { SW } from '../src/constants';
 import type { Goal, GoalSel, GoalSheet } from '../src/types';
@@ -273,6 +273,141 @@ describe('review compare donut wrapper', () => {
     expect(html).toMatch(/<div class="pie"><svg/);
     // mode pill icons are real SVG markup, not escaped path soup
     expect(html).not.toContain('&lt;path');
+  });
+});
+
+describe('report quick chips (mockup model)', () => {
+  beforeEach(() => {
+    state.tab = 'report';
+    state.rmode = 'breakdown';
+    state.rcat = null;
+    state.period = { t: 'day', day: TODAY() };
+    state.chipGroup = 'current';
+    state.blocks = [];
+  });
+
+  it('current strip: relative periods + Complete History · Custom tail', () => {
+    const html = reviewView();
+    for (const label of ['Tomorrow', 'Today', 'Yesterday', 'Next Week', 'This Week', 'Last Week', 'Next Month', 'This Month', 'Last Month', 'Complete History', 'Custom']) {
+      expect(html).toContain(label);
+    }
+    // Today is the selected period → underlined
+    expect(html).toMatch(new RegExp(`class="qp on" data-a="pper" data-v="d:${TODAY()}"`));
+    // the two dot separators between group and tail, and inside the tail
+    expect(html.match(/class="qdot"/g)).toHaveLength(2);
+  });
+
+  it('future chips are dimmed, present ones are not', () => {
+    const html = reviewView();
+    expect(html).toMatch(/class="qp dim" data-a="pper" data-v="d:/); // Tomorrow
+    expect(html).toMatch(/class="qp dim" data-a="pper" data-v="w:/); // Next Week
+    // Today and Yesterday are not dimmed
+    expect(html).not.toMatch(new RegExp(`class="qp dim" data-a="pper" data-v="d:${TODAY()}"`));
+    expect(html).not.toMatch(new RegExp(`class="qp dim" data-a="pper" data-v="d:${shift(TODAY(), -1)}"`));
+  });
+
+  it('last-N selection renders the Last strip only', () => {
+    state.period = { t: 'range', n: 30 };
+    state.chipGroup = 'lastN';
+    const html = reviewView();
+    expect(html).toContain('Last 7 days');
+    expect(html).toContain('Last 365 days');
+    expect(html).not.toContain('Tomorrow');
+    expect(html).toMatch(/class="qp on" data-a="pper" data-v="r30"/);
+  });
+
+  it('complete history keeps the last group strip and marks its tail chip', () => {
+    state.period = { t: 'range', n: 90 };
+    state.chipGroup = 'lastN';
+    state.period = { t: 'all' };
+    const html = reviewView();
+    expect(html).toContain('Last 7 days');
+    expect(html).not.toContain('Tomorrow');
+    expect(html).toMatch(/class="qp on" data-a="pper" data-v="all"/);
+  });
+
+  it('complete history defaults to the current strip when no group was visited', () => {
+    state.period = { t: 'all' };
+    const html = reviewView();
+    expect(html).toContain('Tomorrow');
+    expect(html).toMatch(/class="qp on" data-a="pper" data-v="all"/);
+  });
+
+  it('custom selection underlines the custom chip', () => {
+    state.period = { t: 'custom', start: '2026-01-01', end: '2026-01-31' };
+    const html = reviewView();
+    expect(html).toMatch(/class="qp on" data-a="pcustom"/);
+  });
+});
+
+describe('period sheet (mockup model)', () => {
+  const y = new Date().getFullYear();
+
+  beforeEach(() => {
+    state.psec = null;
+    state.pyear = null;
+    state.pmonth = null;
+    state.pweek = null;
+    state.pmode = 'months';
+    state.blocks = [];
+  });
+
+  it('Current Periods section lists the nine rows, future ones dimmed', () => {
+    state.psec = 'cur';
+    const html = periodSheet();
+    expect(html).toContain('Current Periods');
+    expect(html).toContain('Tomorrow');
+    expect(html).toContain('This Week');
+    expect(html).toContain('Last Month');
+    // Tomorrow is dimmed, Today is not
+    expect(html).toMatch(/class="psub dim" data-a="pper" data-v="d:/);
+    expect(html).toMatch(new RegExp(`class="psub" data-a="pper" data-v="d:${TODAY()}"`));
+  });
+
+  it('shows future years dimmed above the data years', () => {
+    const html = periodSheet();
+    expect(html).toContain(`data-v="y:${y + 2}"`);
+    expect(html).toMatch(new RegExp(`class="pmain dim" data-a="pper" data-v="y:${y + 1}"`));
+    // descending: 2028-like future years come first
+    expect(html.indexOf(`y:${y + 2}`)).toBeLessThan(html.indexOf(`y:${y}`));
+  });
+
+  it('expanded year holds the Months/Weeks toggle in its pill', () => {
+    state.pyear = y;
+    const html = periodSheet();
+    expect(html).toContain('class="yhead"');
+    expect(html).toContain('data-a="pmode"');
+    // months run newest first: December above January
+    const dec = html.indexOf('>December<');
+    const jan = html.indexOf('>January<');
+    expect(dec).toBeGreaterThanOrEqual(0);
+    expect(jan).toBeGreaterThan(dec);
+  });
+
+  it('weeks run newest first inside a year', () => {
+    state.pyear = y;
+    state.pmode = 'weeks';
+    const a = weekStartOf(shift(TODAY(), -14)); // two weeks ago
+    const b = weekStartOf(TODAY());
+    state.blocks = [
+      { id: 'b1', track: 'plan', day: TODAY(), start: 480, end: 540, act: 'work' },
+      { id: 'b2', track: 'plan', day: shift(TODAY(), -14), start: 480, end: 540, act: 'work' }
+    ];
+    const html = periodSheet();
+    expect(html.indexOf(`w:${b}`)).toBeLessThan(html.indexOf(`w:${a}`));
+  });
+
+  it('days inside an expanded month run newest first', () => {
+    const y2 = new Date().getFullYear(), m2 = new Date().getMonth();
+    state.pyear = y2;
+    state.pmonth = { y: y2, m: m2 };
+    const d1 = shift(TODAY(), -1), d2 = shift(TODAY(), -5);
+    state.blocks = [
+      { id: 'b1', track: 'plan', day: d1, start: 480, end: 540, act: 'work' },
+      { id: 'b2', track: 'plan', day: d2, start: 480, end: 540, act: 'work' }
+    ];
+    const html = periodSheet();
+    expect(html.indexOf(`d:${d1}`)).toBeLessThan(html.indexOf(`d:${d2}`));
   });
 });
 

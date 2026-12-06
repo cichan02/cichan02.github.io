@@ -1,7 +1,7 @@
 import { bigDonut, donut, planFactRows, toItems } from '../charts';
-import { hm, parseKey, pad, shift, TODAY, weekStartOf } from '../dates';
+import { hm, pad, shift, TODAY, weekStartOf } from '../dates';
 import { CH, SVG } from '../icons';
-import { adherence, calInfo, ovAct, periodDays, stats } from '../logic';
+import { adherence, ovAct, periodDays, periodIsFuture, stats } from '../logic';
 import { actOf, state } from '../state';
 import { esc } from '../util';
 import type { Period } from '../types';
@@ -49,44 +49,29 @@ export function reviewView(): string {
     .map(r => ({ ...r, lost: r.p - ovAct(state.blocks, state.timers, days, r.id) }))
     .sort((x, y) => y.lost - x.lost)[0];
   const cur = new Date();
-  const wk2 = (d: string): string =>
-    new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' }).format(parseKey(d));
-  const firstYear = state.blocks.length
-    ? +state.blocks.reduce((m, b) => (b.day < m ? b.day : m), state.blocks[0]?.day ?? TODAY()).slice(0, 4)
-    : cur.getFullYear();
-  const yearChips = (): Array<[string, Period]> => {
-    const out: Array<[string, Period]> = [];
-    for (let y = firstYear; y <= cur.getFullYear(); y++) out.push([String(y), { t: 'year', y }]);
-    return out;
-  };
-  const p = state.period;
-  let quick: Array<[string, Period]>;
-  if (p.t === 'month') {
-    quick = Array.from({ length: 12 }, (_, m) => [
-      new Intl.DateTimeFormat('en', { month: 'long' }).format(new Date(p.y, m, 1)),
-      { t: 'month', y: p.y, m } satisfies Period
-    ]);
-  } else if (p.t === 'year') {
-    quick = yearChips();
-  } else if (p.t === 'day') {
-    const d = parseKey(p.day), y = d.getFullYear(), m = d.getMonth(), dim = new Date(y, m + 1, 0).getDate();
-    quick = Array.from({ length: dim }, (_, i) => [
-      new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(y, m, i + 1)),
-      { t: 'day', day: `${y}-${pad(m + 1)}-${pad(i + 1)}` } satisfies Period
-    ]);
-  } else if (p.t === 'week') {
-    const y = parseKey(p.day).getFullYear();
-    const weeks = [...new Set(
-      Object.keys(calInfo(state.blocks)).filter(dd => dd.startsWith(String(y))).map(weekStartOf)
-    )].sort();
-    quick = weeks.length
-      ? weeks.map(ws => [`${wk2(ws)} – ${wk2(shift(ws, 6))}`, { t: 'week', day: ws } satisfies Period])
-      : [[String(y), { t: 'year', y } satisfies Period]];
-  } else if (p.t === 'range') {
-    quick = [7, 14, 30, 90, 365].map(n => [`Last ${n} days`, { t: 'range', n } satisfies Period]);
-  } else {
-    quick = yearChips();
-  }
+  /* Quick chip strip: the group the user last navigated (relative periods
+     or Last-N days) + the Complete History · Custom tail, mockups photo_8–14. */
+  const todayK = TODAY(), ws = weekStartOf(todayK);
+  const mo = (d: Date): Period => ({ t: 'month', y: d.getFullYear(), m: d.getMonth() });
+  const strip: Array<[string, Period]> = state.chipGroup === 'lastN'
+    ? [7, 14, 30, 90, 365].map(n => [`Last ${n} days`, { t: 'range', n } satisfies Period])
+    : [
+        ['Tomorrow', { t: 'day', day: shift(todayK, 1) }],
+        ['Today', { t: 'day', day: todayK }],
+        ['Yesterday', { t: 'day', day: shift(todayK, -1) }],
+        ['Next Week', { t: 'week', day: shift(ws, 7) }],
+        ['This Week', { t: 'week', day: ws }],
+        ['Last Week', { t: 'week', day: shift(ws, -7) }],
+        ['Next Month', mo(new Date(cur.getFullYear(), cur.getMonth() + 1, 1))],
+        ['This Month', mo(cur)],
+        ['Last Month', mo(new Date(cur.getFullYear(), cur.getMonth() - 1, 1))]
+      ];
+  const DOT = '<span class="qdot" aria-hidden="true">·</span>';
+  const chip = (l: string, val: string, on: boolean, dim = false, act = 'pper'): string =>
+    `<button class="qp${on ? ' on' : ''}${dim ? ' dim' : ''}" data-a="${act}" data-v="${val}">${esc(l)}</button>`;
+  const chips = strip.map(([l, p]) => chip(l, enc(p), periodIs(p), periodIsFuture(p))).join('')
+    + DOT + chip('Complete History', 'all', periodIs({ t: 'all' }))
+    + DOT + chip('Custom', '', state.period.t === 'custom', false, 'pcustom');
   const empty = !stAll.plan && !stAll.act;
   const body = empty
     ? `<div class="card" style="padding:30px 16px;text-align:center"><div class="mute">No entries in this period yet.</div></div>`
@@ -113,7 +98,7 @@ export function reviewView(): string {
   </div>
   <div class="qrow-wrap">
     <button class="ppill" data-a="popen">Period ${CH('M9 6l6 6-6 6')}</button>
-    <div class="qrow">${quick.map(([l, q]) => `<button class="qp${periodIs(q) ? ' on' : ''}" data-a="pper" data-v="${enc(q)}">${esc(l)}</button>`).join('')}</div>
+    <div class="qrow">${chips}</div>
   </div>
   ${body}`;
 }

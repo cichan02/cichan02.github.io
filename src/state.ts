@@ -21,6 +21,7 @@ export const state: State = {
   pweek: null,
   psec: null,
   rmode: 'breakdown',
+  chipGroup: 'current',
   custom: { start: shift(TODAY(), -6), end: TODAY() },
   cats: false,
   catOpen: null,

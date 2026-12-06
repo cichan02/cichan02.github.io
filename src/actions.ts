@@ -13,7 +13,7 @@ type Action =
   | 'calprev' | 'calnext' | 'calnow' | 'calday'
   | 'prev' | 'next' | 'goto'
   | 'popen' | 'pclose' | 'rmode' | 'psec' | 'pyear' | 'pmode'
-  | 'pgomonth' | 'pmonthback' | 'pgoweek' | 'pweekback' | 'pcapply' | 'pper'
+  | 'pgomonth' | 'pmonthback' | 'pgoweek' | 'pweekback' | 'pcapply' | 'pper' | 'pcustom'
   | 'repprev' | 'repnext' | 'rcat'
   | 'edit'
   | 'shclose' | 'shtrack' | 'shact' | 'shsub' | 'shdel' | 'shsave' | 'shdone' | 'shskip' | 'shadj' | 'shstyle'
@@ -153,11 +153,27 @@ const ACTIONS: Record<Action, Handler> = {
     else if (v.startsWith('y:')) state.period = { t: 'year', y: num(v.slice(2)) };
     else if (v.startsWith('r')) state.period = { t: 'range', n: num(v.slice(1)) };
     else if (v === 'all') state.period = { t: 'all' };
+    // Remember which chip strip the user navigated from: relative periods
+    // for day/week/month picks, Last-N for range picks; CH/Custom/year keep
+    // the previous strip.
+    if (state.period.t === 'day' || state.period.t === 'week' || state.period.t === 'month') state.chipGroup = 'current';
+    else if (state.period.t === 'range') state.chipGroup = 'lastN';
     state.psheet = false;
     state.pyear = null;
     state.pmonth = null;
     state.pweek = null;
     state.rcat = null;
+    render();
+  },
+  // Custom chip: open the period sheet right on the Custom section.
+  pcustom: () => {
+    state.psheet = true;
+    state.animSheet = true;
+    state.psec = 'custom';
+    state.pyear = null;
+    state.pmonth = null;
+    state.pweek = null;
+    state.custom = state.period.t === 'custom' ? { ...state.period } : { start: shift(TODAY(), -6), end: TODAY() };
     render();
   },
   repprev: () => {

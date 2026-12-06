@@ -170,6 +170,15 @@ export const periodDays = (blocks: Block[], p: Period): string[] => {
   return first && ds.length ? daysBetween(first, ds[ds.length - 1] ?? first) : [];
 };
 
+/** True when the whole period lies after today (nothing can be logged there yet). */
+export const periodIsFuture = (p: Period): boolean => {
+  if (p.t === 'day') return p.day > TODAY();
+  if (p.t === 'week') return weekStartOf(p.day) > TODAY();
+  if (p.t === 'month') return `${p.y}-${pad(p.m + 1)}-01` > TODAY();
+  if (p.t === 'year') return `${p.y}-01-01` > TODAY();
+  return false; // ranges, custom spans and all-time are never purely future
+};
+
 /* ---------- goals (pure) ---------- */
 
 /** Copy of a goal without its subcategory reference. */
