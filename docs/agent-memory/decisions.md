@@ -125,3 +125,14 @@ by `·` dots. Future chips dimmed via new pure `periodIsFuture` helper.
 Consequences: No schema change (period types unchanged). Absolute
 day/week/month picks show the current strip with no underline; year picks
 have no chips of their own.
+
+D-011 | 2026-12-06 | accepted | Chip strips run past → future (supersedes the photo_8 order)
+
+Context: photo_8 showed the reference app's strip future-first (Tomorrow,
+Today, Yesterday); the user wants time flowing left to right.
+Decision: The relative chip strip is ordered Yesterday · Today · Tomorrow ·
+Last Week · This Week · Next Week · Last Month · This Month · Next Month.
+Dimming, tail, dot separators and group memory are unchanged. The sheet's
+Current Periods section keeps the mockup's vertical order (future first).
+Consequences: Horizontal timelines read chronologically; sheet stays true
+to the mockup.
