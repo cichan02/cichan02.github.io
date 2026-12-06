@@ -56,15 +56,16 @@ export function reviewView(): string {
   const strip: Array<[string, Period]> = state.chipGroup === 'lastN'
     ? [7, 14, 30, 90, 365].map(n => [`Last ${n} days`, { t: 'range', n } satisfies Period])
     : [
-        ['Tomorrow', { t: 'day', day: shift(todayK, 1) }],
-        ['Today', { t: 'day', day: todayK }],
+        // past → future, left to right (user-corrected order)
         ['Yesterday', { t: 'day', day: shift(todayK, -1) }],
-        ['Next Week', { t: 'week', day: shift(ws, 7) }],
-        ['This Week', { t: 'week', day: ws }],
+        ['Today', { t: 'day', day: todayK }],
+        ['Tomorrow', { t: 'day', day: shift(todayK, 1) }],
         ['Last Week', { t: 'week', day: shift(ws, -7) }],
-        ['Next Month', mo(new Date(cur.getFullYear(), cur.getMonth() + 1, 1))],
+        ['This Week', { t: 'week', day: ws }],
+        ['Next Week', { t: 'week', day: shift(ws, 7) }],
+        ['Last Month', mo(new Date(cur.getFullYear(), cur.getMonth() - 1, 1))],
         ['This Month', mo(cur)],
-        ['Last Month', mo(new Date(cur.getFullYear(), cur.getMonth() - 1, 1))]
+        ['Next Month', mo(new Date(cur.getFullYear(), cur.getMonth() + 1, 1))]
       ];
   const DOT = '<span class="qdot" aria-hidden="true">·</span>';
   const chip = (l: string, val: string, on: boolean, dim = false, act = 'pper'): string =>

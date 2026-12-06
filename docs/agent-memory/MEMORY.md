@@ -32,5 +32,6 @@ Mutable (edit, overwrite, prune and etc.). Keep entries short and actionable.
   year = `.yhead` pill with inline Months/Weeks toggle. Quick chips are
   group-based with memory (`state.chipGroup`): day/week/month → current
   strip, range → Last-N strip, CH/Custom/year keep previous strip; tail
-  "Complete History · Custom" with `·` separators. Report tab only — goals
-  chips untouched.
+  "Complete History · Custom" with `·` separators. Chip strips run
+  past→future (Yesterday·Today·Tomorrow) per user correction. Report tab
+  only — goals chips untouched.

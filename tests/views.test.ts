@@ -288,9 +288,15 @@ describe('report quick chips (mockup model)', () => {
 
   it('current strip: relative periods + Complete History · Custom tail', () => {
     const html = reviewView();
-    for (const label of ['Tomorrow', 'Today', 'Yesterday', 'Next Week', 'This Week', 'Last Week', 'Next Month', 'This Month', 'Last Month', 'Complete History', 'Custom']) {
+    for (const label of ['Yesterday', 'Today', 'Tomorrow', 'Last Week', 'This Week', 'Next Week', 'Last Month', 'This Month', 'Next Month', 'Complete History', 'Custom']) {
       expect(html).toContain(label);
     }
+    // past → future, left to right
+    const iY = html.indexOf('Yesterday');
+    const iT = html.indexOf('Today');
+    const iTo = html.indexOf('Tomorrow');
+    expect(iY).toBeLessThan(iT);
+    expect(iT).toBeLessThan(iTo);
     // Today is the selected period → underlined
     expect(html).toMatch(new RegExp(`class="qp on" data-a="pper" data-v="d:${TODAY()}"`));
     // the two dot separators between group and tail, and inside the tail
