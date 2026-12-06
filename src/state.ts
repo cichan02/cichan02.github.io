@@ -60,3 +60,7 @@ export const blockName = (b: Block): string =>
 /** Icon and colour a goal inherits from its target category (null → all-categories marker). */
 export const goalStyle = (actId: string | null): { i: string; c: string } =>
   actId ? { i: actOf(actId).i, c: actOf(actId).c } : { i: 'crown', c: '#8E96A3' };
+
+/** Default goal title: the tracked subcategory, else the parent category; none for all categories. */
+export const goalTitle = (actId: string | null, subId: string | null): string =>
+  actId ? (subOf(actId, subId)?.n ?? actOf(actId).n) : '';

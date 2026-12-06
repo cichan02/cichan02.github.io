@@ -159,7 +159,8 @@ export interface GoalSheet {
   limit: string;
   iconOpen: boolean;
   colorOpen: boolean;
-  /** True once the user picked an icon/colour manually; until then both follow the category. */
+  /** True once the user picked the title/icon/colour manually; until then they follow the category. */
+  titlePicked: boolean;
   iconPicked: boolean;
   colorPicked: boolean;
 }

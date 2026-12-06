@@ -1,7 +1,7 @@
 import { ACT0, D0, D1, PX, SW, UNCAT } from './constants';
 import { fmt, hm, shift, toMin, TODAY } from './dates';
 import { clearSubEntries, countEntries, dropGoalSub, mkBlock, moveSubEntries, place, reorderActs, trashToUncat } from './logic';
-import { actOf, goalStyle, state } from './state';
+import { actOf, goalStyle, goalTitle, state } from './state';
 import { collect, makeBackup, parseBackup, saveData, DataError } from './storage';
 import { openSheet, render, switchView, toast } from './ui';
 
@@ -433,11 +433,12 @@ const ACTIONS: Record<Action, Handler> = {
   /* ---------- goals ---------- */
   gtoggle: () => { state.gopen = !state.gopen; render(); },
   gadd: () => {
-    // A new goal starts as its target category: icon and colour inherit.
+    // A new goal starts as its target category: title, icon and colour inherit.
     const act = state.acts.find(a => !a.arch)?.id ?? null;
     const st = goalStyle(act);
     state.gs = {
-      id: null, title: '', icon: st.i, color: st.c, act, sub: null,
+      id: null, title: goalTitle(act, null), titlePicked: false,
+      icon: st.i, color: st.c, act, sub: null,
       period: 'week', limit: '1', iconOpen: false, colorOpen: false, iconPicked: false, colorPicked: false
     };
     state.animSheet = true;
@@ -447,7 +448,7 @@ const ACTIONS: Record<Action, Handler> = {
     const g = state.goals.find(x => x.id === id);
     if (!g) return;
     state.gs = {
-      id: g.id, title: g.n, icon: g.i, color: g.c, act: g.act, sub: g.sub ?? null,
+      id: g.id, title: g.n, titlePicked: false, icon: g.i, color: g.c, act: g.act, sub: g.sub ?? null,
       period: g.period, limit: String(g.limit), iconOpen: false, colorOpen: false, iconPicked: false, colorPicked: false
     };
     state.animSheet = true;
@@ -470,16 +471,23 @@ const ACTIONS: Record<Action, Handler> = {
   gsicon: ({ v }) => { if (state.gs && v) { state.gs.icon = v; state.gs.iconPicked = true; render(); } },
   gscolor: ({ v }) => { if (state.gs && v) { state.gs.color = v; state.gs.colorPicked = true; state.gs.colorOpen = false; render(); } },
   // An empty id means "All categories"; picking a category resets its sub
-  // and re-seeds icon/colour until the user picks their own.
+  // and re-seeds title/icon/colour until the user picks their own.
   gsact: ({ id }) => {
     if (!state.gs) return;
     state.gs.act = id || null;
     state.gs.sub = null;
+    if (!state.gs.titlePicked) state.gs.title = goalTitle(state.gs.act, null);
     if (!state.gs.iconPicked) state.gs.icon = goalStyle(state.gs.act).i;
     if (!state.gs.colorPicked) state.gs.color = goalStyle(state.gs.act).c;
     render();
   },
-  gssub: ({ id }) => { if (state.gs) { state.gs.sub = id || null; render(); } },
+  gssub: ({ id }) => {
+    if (!state.gs) return;
+    state.gs.sub = id || null;
+    // The title follows the subcategory until the user types their own.
+    if (!state.gs.titlePicked) state.gs.title = goalTitle(state.gs.act, state.gs.sub);
+    render();
+  },
   gsperiod: ({ v }) => {
     if (state.gs && (v === 'day' || v === 'week' || v === 'month' || v === 'year')) {
       state.gs.period = v as GoalPeriod;
@@ -603,7 +611,7 @@ export function initActions(app: HTMLElement): void {
     const el = e.target as HTMLInputElement | HTMLTextAreaElement;
     if (el.id === 'sh-name' && state.sheet) state.sheet.name = el.value;
     else if (el.id === 'cs-title' && state.cs) state.cs.title = el.value;
-    else if (el.id === 'gs-title' && state.gs) state.gs.title = el.value;
+    else if (el.id === 'gs-title' && state.gs) { state.gs.title = el.value; state.gs.titlePicked = true; }
     else if (el.id === 'gs-limit' && state.gs) state.gs.limit = el.value;
     else if (el.id === 'cs-color') {
       // Live preview without render(): rebuilding the DOM would close the

@@ -6,7 +6,7 @@ import { todayView } from '../src/views/today';
 import { calendarView } from '../src/views/calendar';
 import { goalsSection } from '../src/views/goals';
 import { TODAY, weekStartOf } from '../src/dates';
-import { goalStyle, state } from '../src/state';
+import { goalStyle, goalTitle, state } from '../src/state';
 import { SW } from '../src/constants';
 import type { Goal, GoalSel, GoalSheet } from '../src/types';
 
@@ -378,7 +378,7 @@ describe('goals section', () => {
 describe('goal editor sheet', () => {
   const gs = (over: Partial<GoalSheet> = {}): void => {
     state.gs = {
-      id: null, title: '', icon: 'target', color: '#3B7BF6', act: null, sub: null,
+      id: null, title: '', titlePicked: false, icon: 'target', color: '#3B7BF6', act: null, sub: null,
       period: 'week', limit: '1', iconOpen: false, colorOpen: false, iconPicked: false, colorPicked: false, ...over
     };
   };
@@ -437,17 +437,27 @@ describe('goal editor sheet', () => {
     expect(goalSheet(false)).toContain('Tracks every category');
   });
 
-  it('category is picked first: title, icon and colour sit below it', () => {
+  it('setup comes first: category, period, limit, then title, icon and colour', () => {
     gs({});
     const html = goalSheet(false);
     const cat = html.indexOf('>Category</label>');
+    const period = html.indexOf('>Repeat period</label>');
+    const limit = html.indexOf('>Limit, hours per period</label>');
     const title = html.indexOf('>Title</label>');
     const icoRow = html.indexOf('<span>Icon</span>');
     const colour = html.indexOf('<span>Colour</span>');
     expect(cat).toBeGreaterThanOrEqual(0);
-    expect(title).toBeGreaterThan(cat);
+    expect(period).toBeGreaterThan(cat);
+    expect(limit).toBeGreaterThan(period);
+    expect(title).toBeGreaterThan(limit);
     expect(icoRow).toBeGreaterThan(title);
     expect(colour).toBeGreaterThan(icoRow);
+  });
+
+  it('title defaults to the tracked subcategory or category', () => {
+    expect(goalTitle('work', null)).toBe('Work');
+    expect(goalTitle('food', 's1')).toBe('Snacks');
+    expect(goalTitle(null, null)).toBe('');
   });
 
   it('icon and colour inherit the selected category via goalStyle', () => {

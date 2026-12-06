@@ -188,16 +188,16 @@ export function goalSheet(anim: boolean): string {
     <div class="chips wrap"><button class="chip${gs.act === null ? ' on' : ''}" style="--c:#8E96A3" data-a="gsact">${ico({ c: '#8E96A3', i: 'crown' })}All categories</button>${parents.map(p => `<button class="chip${gs.act === p.id ? ' on' : ''}" style="--c:${p.c}" data-a="gsact" data-id="${p.id}">${ico(p)}${esc(p.n)}</button>`).join('')}</div>
     ${gs.act && subs.length ? `<label class="f">Subcategory</label>
     <div class="chips wrap"><button class="chip${!gs.sub ? ' on' : ''}" style="--c:${parentC}" data-a="gssub">${ico({ c: parentC, i: parentI })}Whole category</button>${subs.map(x => `<button class="chip${gs.sub === x.id ? ' on' : ''}" style="--c:${parentC}" data-a="gssub" data-id="${x.id}"><span class="ico" style="--c:${parentC}">${icon(x.i)}</span>${esc(x.n)}</button>`).join('')}</div>` : ''}
+    <label class="f">Repeat period</label>
+    <div class="seg">${(['day', 'week', 'month', 'year'] as const).map(p => `<button class="${gs.period === p ? 'on' : ''}" data-a="gsperiod" data-v="${p}">${PERIOD_LABEL[p]}</button>`).join('')}</div>
+    <label class="f" for="gs-limit">Limit, hours per period</label>
+    <div class="lim"><input type="number" id="gs-limit" min="0.5" step="0.5" inputmode="decimal" value="${esc(gs.limit)}"><span class="u">h</span></div>
     <label class="f" for="gs-title">Title</label>
     <input type="text" id="gs-title" value="${esc(gs.title)}" maxlength="24" placeholder="e.g. Deep work">
     <button class="crow" data-a="gsicopen" aria-label="Choose icon"><span>Icon</span><span class="sp"></span><span class="rico" style="--c:${esc(color)}">${icon(gs.icon)}</span></button>
     ${gs.iconOpen ? `<div class="ip" style="--c:${esc(color)}">${iconKeys().map(k => `<button class="${gs.icon === k ? 'on' : ''}" data-a="gsicon" data-v="${k}" aria-label="Icon ${k}">${icon(k)}</button>`).join('')}</div>` : ''}
     <button class="crow" data-a="gscopen" aria-label="Choose colour"><span>Colour</span><span class="sp"></span><span class="cdot" id="gs-dot" style="--c:${esc(color)}"></span></button>
     ${gs.colorOpen ? `<div class="sw">${SW.map(c => `<button style="--c:${c}" class="${color === c ? 'on' : ''}" data-a="gscolor" data-v="${c}" aria-label="Color ${c}"></button>`).join('')}<label class="swc${inPalette ? '' : ' on'}" id="gs-color-sw" style="--c:${esc(pickerColor)}" title="Custom color"><input type="color" id="gs-color" value="${esc(pickerColor)}" aria-label="Custom color"></label></div>` : ''}
-    <label class="f">Repeat period</label>
-    <div class="seg">${(['day', 'week', 'month', 'year'] as const).map(p => `<button class="${gs.period === p ? 'on' : ''}" data-a="gsperiod" data-v="${p}">${PERIOD_LABEL[p]}</button>`).join('')}</div>
-    <label class="f" for="gs-limit">Limit, hours per period</label>
-    <div class="lim"><input type="number" id="gs-limit" min="0.5" step="0.5" inputmode="decimal" value="${esc(gs.limit)}"><span class="u">h</span></div>
     ${edit ? `<div class="row" style="margin-top:18px"><button class="ib dngb" data-a="gsdel" aria-label="Delete ${title}">${SVG(TRASH)}</button><span class="sp"></span><span class="small mute">Tracks ${esc(goalTarget(gs))}</span></div>` : ''}
   </div></div>`;
 }
