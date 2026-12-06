@@ -75,3 +75,12 @@ outline = still going, solid = done, ✕ + strikethrough = crossed. The style
 segment order is now ✕ Crossed → Still going → ✓ Stick.
 Consequences: No schema change; the plan visual language is
 dashed/solid/struck.
+
+D-007 | 2026-12-06 | accepted | No strikethrough anywhere for plan states (supersedes D-006 crossed look)
+
+Context: The user asked to remove any line for crossing.
+Decision: Dropped the `.blk.sk` strikethrough — crossed plans show only the
+✕ mark + reduced opacity. Archived categories keep their strikethrough
+(unrelated concept). The plan visual language is now: dashed outline =
+still going, solid outline + ✓ = stick (done), dimmed + ✕ = crossed.
+Consequences: No text is ever struck through on the timeline.

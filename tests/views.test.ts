@@ -206,7 +206,7 @@ describe('plan review actions inside the entry sheet', () => {
     expect(sheetView(false)).not.toContain('data-a="shstyle"');
   });
 
-  it('done plans get a solid outline (dn), skipped stay struck through', () => {
+  it('done plans get a solid outline (dn), skipped keep their cross mark', () => {
     state.day = TODAY();
     state.blocks = [
       { id: 'p1', track: 'plan', day: TODAY(), start: 480, end: 540, act: 'work', status: 'done' },
