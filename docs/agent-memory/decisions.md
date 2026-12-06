@@ -55,3 +55,12 @@ closing the sheet. Done plans render struck-through on the timeline
 (`.blk.dn`) so the chosen style is visible there.
 Consequences: Statuses stay `done|skipped|undefined` — no schema change.
 "As planned" still logs actual time; the style control only marks the plan.
+
+D-005 | 2026-12-06 | accepted | Stick is a plain ✓ mark, not strikethrough (supersedes D-004 rendering)
+
+Context: D-004 first rendered done plans struck-through; the user clarified
+"Stick" must not be crossed text.
+Decision: Removed the `.blk.dn` timeline strikethrough and the struck
+"Stick" label; the style options are plain labels: ✓ Stick / ✕ Crossed /
+Still going. Done = ✓ mark only; skipped keeps ✕ + strikethrough.
+Consequences: Done and still-going plans differ only by the ✓ suffix.

@@ -300,5 +300,3 @@ textarea{resize:vertical;min-height:64px}
 .gacts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .gact{padding:14px 10px;border-radius:16px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:14.5px}
 .gact svg{width:16px;height:16px;flex:none}
-.seg .stk{text-decoration:line-through}
-.blk.dn .nm span{text-decoration:line-through}
