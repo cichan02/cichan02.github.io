@@ -15,7 +15,7 @@ type Action =
   | 'popen' | 'pclose' | 'rmode' | 'psec' | 'pyear' | 'pmode'
   | 'pgomonth' | 'pmonthback' | 'pgoweek' | 'pweekback' | 'pcapply' | 'pper'
   | 'repprev' | 'repnext' | 'rcat'
-  | 'edit' | 'aspl' | 'adj' | 'skip'
+  | 'edit'
   | 'shclose' | 'shtrack' | 'shact' | 'shsub' | 'shdel' | 'shsave' | 'shdone' | 'shskip' | 'shadj'
   | 'close' | 'clclose' | 'clsave'
   | 'expdata' | 'resetall'
@@ -186,28 +186,6 @@ const ACTIONS: Record<Action, Handler> = {
     const b = state.blocks.find(x => x.id === id);
     if (!b || denyClosed(b.day)) return;
     openSheet({ ...b });
-  },
-  aspl: ({ id }) => {
-    const p = state.blocks.find(x => x.id === id);
-    if (!p || denyClosed(p.day)) return;
-    p.status = 'done';
-    const extra: { sub?: string | null; name?: string } = { sub: p.sub ?? null };
-    if (p.name) extra.name = p.name;
-    const b = mkBlock({ track: 'actual', day: p.day, start: p.start, end: p.end, act: p.act }, extra);
-    state.blocks = place(state.blocks, b);
-    state.pop = b.id;
-    render();
-  },
-  skip: ({ id }) => {
-    const p = state.blocks.find(x => x.id === id);
-    if (!p || denyClosed(p.day)) return;
-    p.status = 'skipped';
-    render();
-  },
-  adj: ({ id }) => {
-    const p = state.blocks.find(x => x.id === id);
-    if (!p || denyClosed(p.day)) return;
-    openSheet({ track: 'actual', day: p.day, start: p.start, end: p.end, act: p.act, sub: p.sub ?? null, name: p.name ?? '', planId: p.id });
   },
   shclose: () => { state.sheet = null; render(); },
   shtrack: ({ v }) => {

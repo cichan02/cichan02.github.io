@@ -31,3 +31,13 @@ the live-block infrastructure stay.
 Consequences: Nothing can start or stop a recording; load and backup import
 drop running recordings instead of resuming them. Re-adding the timer later =
 restore UI + actions + a small storage field, no migration.
+
+D-003 | 2026-12-06 | accepted | "How did the plan go?" section removed
+
+Context: The Today-tab confirm-cards section (per-plan-entry As planned /
+Adjust / Skip buttons) is removed by user request.
+Decision: Dropped `confirmCards()` and the `aspl`/`adj`/`skip` actions. Plan
+review still exists inside the entry sheet (`shdone`/`shadj`/`shskip`), so a
+plan block can be confirmed by tapping it on the timeline.
+Consequences: The only way to confirm a plan is now the entry sheet; closed
+days remain read-only through the shared guards.

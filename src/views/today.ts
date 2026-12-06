@@ -1,6 +1,6 @@
 import { D0, D1, PX } from '../constants';
 import { fmt, fmtE, dayTitle, dayDate, TODAY, nowMin, pad } from '../dates';
-import { icon, ico, CH } from '../icons';
+import { icon, CH } from '../icons';
 import { getBlocks } from '../logic';
 import { actOf, blockName, subOf, state } from '../state';
 import { esc } from '../util';
@@ -26,22 +26,6 @@ function timeline(day: string): string {
   <div class="grid" style="height:${H}px"><div class="hrs">${hrs}</div><div></div>${col('plan', getBlocks(state.blocks, day, 'plan', state.timers))}${col('actual', getBlocks(state.blocks, day, 'actual', state.timers))}${now}</div></div>`;
 }
 
-/** "How did the plan go?" — every plan entry of the day with its status;
- *  unconfirmed ones on open days carry the As planned / Adjust / Skip buttons. */
-function confirmCards(day: string): string {
-  const plans = getBlocks(state.blocks, day, 'plan', state.timers);
-  if (!plans.length) return '';
-  const open = !state.closed[day];
-  const rows = plans.map(p => {
-    const st = p.status === 'done' ? ' · ✓ done' : p.status === 'skipped' ? ' · ✕ skipped' : '';
-    const btns = open && !p.status
-      ? `<div class="btns"><button class="btn pri" data-a="aspl" data-id="${p.id}">As planned</button><button class="btn" data-a="adj" data-id="${p.id}">Adjust</button><button class="btn" data-a="skip" data-id="${p.id}">Skip</button></div>`
-      : '';
-    return `<div class="cfc"><div class="row">${ico(actOf(p.act))}<div><b>${esc(blockName(p))}</b><div class="small mute">${fmt(p.start)}–${fmtE(p.end)}${st}</div></div></div>${btns}</div>`;
-  }).join('');
-  return `<div class="card"><h2>How did the plan go?</h2><div class="cf">${rows}</div></div>`;
-}
-
 export function todayView(): string {
   const d = state.day;
   return `
@@ -50,6 +34,5 @@ export function todayView(): string {
     <button class="ib" data-a="prev" aria-label="Previous day">${CH('M15 5l-7 7 7 7')}</button>
     <button class="ib" data-a="next" aria-label="Next day">${CH('M9 5l7 7-7 7')}</button></div>
   ${timeline(d)}
-  ${confirmCards(d)}
   <div class="row" style="margin-top:12px"><button class="btn pri" data-a="close" style="flex:1;padding:14px;border-radius:16px">${state.closed[d] ? 'Day closed · summary' : 'Close day'}</button></div>`;
 }
