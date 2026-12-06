@@ -84,3 +84,15 @@ Decision: Dropped the `.blk.sk` strikethrough — crossed plans show only the
 (unrelated concept). The plan visual language is now: dashed outline =
 still going, solid outline + ✓ = stick (done), dimmed + ✕ = crossed.
 Consequences: No text is ever struck through on the timeline.
+
+D-008 | 2026-12-06 | accepted | Correction: strikethrough restored, solid border removed (supersedes D-006/D-007)
+
+Context: The user clarified the two previous rendering attempts were wrong:
+the solid outline for Stick was a misread, and the crossed strikethrough
+should not have been removed.
+Decision: Reverted both — skipped plans are struck-through again (✕ + dim +
+strikethrough, the original look), done plans lost the solid outline and
+render as before (dashed outline + ✓ only). The style control itself
+(✕ Crossed → Still going → ✓ Stick) is unchanged.
+Consequences: Plan rendering matches the pre-goals visuals again; only the
+style control in the sheet is new.

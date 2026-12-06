@@ -89,16 +89,10 @@ h2{font-size:16px;margin:0 0 2px;font-weight:700}
   repeating-linear-gradient(180deg,var(--c) 0 7px,transparent 7px 14px) top left / 3px 100% no-repeat,
   repeating-linear-gradient(180deg,var(--c) 0 7px,transparent 7px 14px) top right / 3px 100% no-repeat,
   color-mix(in srgb,var(--c) 13%,var(--card));color:var(--ink)}
-/* done plan ("Stick"): same outline, but a solid unbroken line */
-.blk.p.dn{background:
-  linear-gradient(var(--c),var(--c)) top left / 100% 3px no-repeat,
-  linear-gradient(var(--c),var(--c)) bottom left / 100% 3px no-repeat,
-  linear-gradient(var(--c),var(--c)) top left / 3px 100% no-repeat,
-  linear-gradient(var(--c),var(--c)) top right / 3px 100% no-repeat,
-  color-mix(in srgb,var(--c) 13%,var(--card));color:var(--ink)}
 .blk.p .nm svg{color:var(--c)}
 .blk.a{background:var(--c);color:#fff}
 .blk.sk{opacity:.45}
+.blk.sk .nm span{text-decoration:line-through}
 .blk.live{box-shadow:0 0 0 2px var(--ink)}
 .blk.pop{animation:pop .3s cubic-bezier(.2,.9,.3,1.25)}
 @keyframes pop{from{transform:scale(.88);opacity:0}}

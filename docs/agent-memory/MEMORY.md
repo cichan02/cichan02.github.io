@@ -24,4 +24,5 @@ Mutable (edit, overwrite, prune and etc.). Keep entries short and actionable.
   (act null = all categories). Plan tab = month calendar + stacked goals
   lists (day/week/month/year, each with its own chips + card in
   `views/goals.ts`); editor sheet in `views/sheets.ts` goalSheet(). Year
-  calendar mode removed; tabs order Today·Report·Plan·Settings.
+  calendar mode removed; tabs order Today·Plan·Report·Settings (swapped
+  back at user request same day).
