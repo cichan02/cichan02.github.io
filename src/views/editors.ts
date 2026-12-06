@@ -22,7 +22,7 @@ export function catEditSheet(anim: boolean): string {
   const parents = state.acts.filter(a => !a.arch || a.id === cs.parent);
   const n = sheetEntries();
   return `<div class="bd${anim ? ' enter' : ''}" data-a="backdrop"><div class="sheet" role="dialog" aria-label="${title}"><div class="grab"></div>
-    <div class="psh-hdr"><button class="ib" style="background:var(--soft)" data-a="csclose" aria-label="Close">${X}</button><div class="psh-t">${title}</div><button class="ib csv${ok ? '' : ' off'}" data-a="cssave" aria-label="Save"${ok ? '' : ' disabled'}>${CH('M5 13l4 4 10-11')}</button></div>
+    <div class="psh-hdr"><button class="ib" style="background:var(--soft)" data-a="csclose" aria-label="Close">${X}</button><span class="sp"></span><button class="ib csv${ok ? '' : ' off'}" data-a="cssave" aria-label="Save"${ok ? '' : ' disabled'}>${CH('M5 13l4 4 10-11')}</button></div>
     ${isParent ? '' : `<label class="f">Parent category</label>
     <div class="chips wrap">${parents.map(p => `<button class="chip${p.id === cs.parent ? ' on' : ''}" style="--c:${p.c}" data-a="csmove" data-id="${p.id}">${ico(p)}${esc(p.n)}</button>`).join('')}</div>`}
     <label class="f" for="cs-title">Title</label>
@@ -57,7 +57,7 @@ export function goalSheet(anim: boolean): string {
   const parentC = gs.act ? actOf(gs.act).c : '#8E96A3';
   const parentI = gs.act ? actOf(gs.act).i : 'crown';
   return `<div class="bd${anim ? ' enter' : ''}" data-a="backdrop"><div class="sheet" role="dialog" aria-label="${title}"><div class="grab"></div>
-    <div class="psh-hdr"><button class="ib" style="background:var(--soft)" data-a="gsclose" aria-label="Close">${X}</button><div class="psh-t">${title}</div><button class="ib csv${ok ? '' : ' off'}" data-a="gssave" aria-label="Save"${ok ? '' : ' disabled'}>${CH('M5 13l4 4 10-11')}</button></div>
+    <div class="psh-hdr"><button class="ib" style="background:var(--soft)" data-a="gsclose" aria-label="Close">${X}</button><span class="sp"></span><button class="ib csv${ok ? '' : ' off'}" data-a="gssave" aria-label="Save"${ok ? '' : ' disabled'}>${CH('M5 13l4 4 10-11')}</button></div>
     <label class="f">Category</label>
     <div class="chips wrap"><button class="chip${gs.act === null ? ' on' : ''}" style="--c:#8E96A3" data-a="gsact">${ico({ c: '#8E96A3', i: 'crown' })}All categories</button>${parents.map(p => `<button class="chip${gs.act === p.id ? ' on' : ''}" style="--c:${p.c}" data-a="gsact" data-id="${p.id}">${ico(p)}${esc(p.n)}</button>`).join('')}</div>
     ${gs.act && subs.length ? `<label class="f">Subcategory</label>

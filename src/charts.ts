@@ -43,7 +43,7 @@ export function bigDonut(items: DonutItem[], sel?: string | null): string {
     if (f >= 0.07) {
       const a = 2 * Math.PI * (off + len / 2) / C - Math.PI / 2;
       const pv = f * 100;
-      labels += `<text x="${(100 + r * Math.cos(a)).toFixed(1)}" y="${(100 + r * Math.sin(a)).toFixed(1)}" class="dl${dim ? ' dim' : ''}">${pv >= 9.95 ? Math.round(pv) : pv.toFixed(1)}%</text>`;
+      labels += `<text x="${(100 + r * Math.cos(a)).toFixed(1)}" y="${(100 + r * Math.sin(a)).toFixed(1)}" class="dl${dim ? ' dim' : ''}" data-a="rcat" data-v="${esc(it.id ?? '')}">${pv >= 9.95 ? Math.round(pv) : pv.toFixed(1)}%</text>`;
     }
     off += len;
   }

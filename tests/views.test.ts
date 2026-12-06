@@ -250,6 +250,8 @@ describe('review breakdown segments', () => {
     expect(html).toContain('data-v="work"');
     expect(html).toContain('data-v="food"');
     expect(html).toContain('All Logged');
+    // percent labels tap exactly like their segments
+    expect(html).toMatch(/class="dl" data-a="rcat" data-v="work"/);
   });
 
   it('tapping a segment focuses the category: caption and rows follow', () => {
@@ -669,6 +671,17 @@ describe('goal editor sheet', () => {
     gs({ title: 'X' });
     expect(goalSheet(false)).toMatch(/class="ib csv"/);
     expect(goalSheet(false)).not.toMatch(/class="ib csv off"/);
+  });
+
+  it('close sits top left, save top right', () => {
+    gs({ title: 'X' });
+    const html = goalSheet(false);
+    const close = html.indexOf('data-a="gsclose"');
+    const spacer = html.indexOf('class="sp"', close);
+    const save = html.indexOf('data-a="gssave"', spacer);
+    expect(close).toBeGreaterThanOrEqual(0);
+    expect(spacer).toBeGreaterThan(close);
+    expect(save).toBeGreaterThan(spacer);
   });
 
   it('a category with subs offers the whole-category chip and its subs', () => {
