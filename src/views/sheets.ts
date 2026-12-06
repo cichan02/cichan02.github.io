@@ -11,6 +11,8 @@ import type { GoalPeriod, GoalSheet } from '../types';
 
 const PERIOD_LABEL: Record<GoalPeriod, string> = { day: 'Day', week: 'Week', month: 'Month', year: 'Year' };
 
+const TRASH = '<path d="M4 7h16M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M6 7v13a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7M10 11v6M14 11v6"/>';
+
 /** Legend rows used in the day summary. */
 export function legendRows(st: ReturnType<typeof stats>): string {
   const ids = [...new Set([...Object.keys(st.P), ...Object.keys(st.A)])]
@@ -25,6 +27,8 @@ export function sheetView(anim: boolean): string {
   if (!s) return '';
   const edit = !!s.id;
   const isPlan = edit && s.track === 'plan';
+  // Current status of the edited plan, for the planned-style control.
+  const pstat = isPlan ? state.blocks.find(b => b.id === s.id)?.status ?? 'none' : 'none';
   return `<div class="bd${anim ? ' enter' : ''}" data-a="backdrop"><div class="sheet" role="dialog" aria-label="Entry"><div class="grab"></div>
     <div class="row"><h2 style="font-size:20px">${edit ? 'Edit entry' : 'New entry'}</h2><span class="sp"></span><button class="ib" style="background:var(--soft)" data-a="shclose" aria-label="Close">${X}</button></div>
     <div class="seg" style="margin-top:12px"><button class="${s.track === 'plan' ? 'on' : ''}" data-a="shtrack" data-v="plan">Plan</button><button class="${s.track === 'actual' ? 'on' : ''}" data-a="shtrack" data-v="actual">Actual</button></div>
@@ -36,8 +40,9 @@ export function sheetView(anim: boolean): string {
     <div class="chips wrap"><button class="chip${!s.sub ? ' on' : ''}" style="--c:${actOf(s.act).c}" data-a="shsub">${ico({ c: actOf(s.act).c, i: actOf(s.act).i })}None</button>${(actOf(s.act).subs ?? []).filter(x => !x.arch || x.id === s.sub).map(x => `<button class="chip${s.sub === x.id ? ' on' : ''}" style="--c:${actOf(s.act).c}" data-a="shsub" data-id="${x.id}"><span class="ico" style="--c:${actOf(s.act).c}">${icon(x.i)}</span>${esc(x.n)}</button>`).join('')}</div>` : ''}
     <div class="two"><div><label class="f" for="sh-start">Start</label><input type="time" id="sh-start" step="600" value="${fmt(s.start)}"></div>
     <div><label class="f" for="sh-end">End</label><input type="time" id="sh-end" step="600" value="${s.end >= 1440 ? '00:00' : fmt(s.end)}"></div></div>
-    <div class="row" style="margin-top:20px"><button class="btn pri" style="flex:1;padding:14px;border-radius:16px" data-a="shsave">Save</button>${edit ? '<button class="btn dng" style="padding:14px;border-radius:16px" data-a="shdel">Delete</button>' : ''}</div>
-    ${isPlan ? `<div class="row" style="margin-top:8px"><button class="btn pri" style="flex:1;padding:14px;border-radius:16px" data-a="shdone" aria-label="Mark done and record as planned">✓ As planned</button><button class="btn" style="flex:1;padding:14px;border-radius:16px" data-a="shadj" aria-label="Log actual with adjustments">✎ Adjust</button><button class="btn" style="flex:1;padding:14px;border-radius:16px" data-a="shskip" aria-label="Mark as skipped">✕ Skip</button></div>` : ''}</div></div>`;
+    <div class="row" style="margin-top:20px"><button class="btn pri" style="width:100%;padding:14px;border-radius:16px" data-a="shsave">Save</button></div>
+    ${edit ? `<div class="gacts" style="margin-top:8px"><button class="btn dng gact" data-a="shdel" aria-label="Delete entry">${SVG(TRASH)}Delete</button>${isPlan ? `<button class="btn pri gact" data-a="shdone" aria-label="Mark done and record as planned">✓ As planned</button><button class="btn gact" data-a="shadj" aria-label="Log actual with adjustments">✎ Adjust</button><button class="btn gact" data-a="shskip" aria-label="Mark as skipped">✕ Skip</button>` : ''}</div>` : ''}
+    ${isPlan ? `<div class="seg" style="margin-top:8px">${(['done', 'skipped', 'none'] as const).map(v => `<button class="${pstat === v ? 'on' : ''}" data-a="shstyle" data-v="${v}" aria-label="Planned style ${v}">${v === 'done' ? '<span class="stk">Stick</span>' : v === 'skipped' ? '✕ Crossed' : 'Still going'}</button>`).join('')}</div>` : ''}</div></div>`;
 }
 
 /** Day summary ("Close day") sheet. */
@@ -130,8 +135,6 @@ export function periodSheet(): string {
     ${years}
   </div></div>`;
 }
-
-const TRASH = '<path d="M4 7h16M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M6 7v13a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7M10 11v6M14 11v6"/>';
 
 /** Category / subcategory editor sheet (create or edit). */
 export function catEditSheet(anim: boolean): string {

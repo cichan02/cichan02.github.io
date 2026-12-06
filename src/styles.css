@@ -295,3 +295,10 @@ textarea{resize:vertical;min-height:64px}
 .lim{display:flex;align-items:center;gap:8px}
 .lim input{flex:1;min-width:0}
 .lim .u{background:var(--soft);border-radius:12px;padding:10px 14px;font-weight:700}
+
+/* entry sheet: full-width save + two-column action grid */
+.gacts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.gact{padding:14px 10px;border-radius:16px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:14.5px}
+.gact svg{width:16px;height:16px;flex:none}
+.seg .stk{text-decoration:line-through}
+.blk.dn .nm span{text-decoration:line-through}

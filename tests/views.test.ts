@@ -163,24 +163,57 @@ describe('plan review actions inside the entry sheet', () => {
     state.timers = {};
   });
 
-  it('editing a plan entry offers As planned, Adjust and Skip', () => {
+  it('editing a plan entry offers Save, a two-column action grid and a style control', () => {
     state.sheet = { id: 'p1', track: 'plan', day: TODAY(), start: 480, end: 540, name: '', act: 'work', sub: null, planId: null };
     const html = sheetView(false);
+    // save spans the full width, delete sits in the grid below
+    expect(html).toMatch(/width:100%[^>]*data-a="shsave"|data-a="shsave"[^>]*>/);
+    expect(html).toContain('data-a="shdel"');
+    expect(html).toMatch(/class="gacts"/);
     expect(html).toContain('data-a="shdone"');
     expect(html).toContain('✓ As planned');
     expect(html).toContain('data-a="shadj"');
     expect(html).toContain('✎ Adjust');
     expect(html).toContain('data-a="shskip"');
     expect(html).toContain('✕ Skip');
-    expect(html).toContain('data-a="shsave"');
-    expect(html).toContain('data-a="shdel"');
+    // planned style: stick / crossed / still going
+    expect(html).toContain('data-a="shstyle"');
+    expect(html).toContain('<span class="stk">Stick</span>');
+    expect(html).toContain('✕ Crossed');
+    expect(html).toContain('Still going');
+  });
+
+  it('the style control highlights the plan status (none = still going)', () => {
+    state.blocks = [{ id: 'p1', track: 'plan', day: TODAY(), start: 480, end: 540, act: 'work' }];
+    state.sheet = { id: 'p1', track: 'plan', day: TODAY(), start: 480, end: 540, name: '', act: 'work', sub: null, planId: null };
+    expect(sheetView(false)).toMatch(/class="on" data-a="shstyle" data-v="none"/);
+    const b0 = state.blocks[0];
+    if (b0) b0.status = 'done';
+    expect(sheetView(false)).toMatch(/class="on" data-a="shstyle" data-v="done"/);
+    if (b0) b0.status = 'skipped';
+    expect(sheetView(false)).toMatch(/class="on" data-a="shstyle" data-v="skipped"/);
   });
 
   it('actual entries and new entries have no plan-review row', () => {
     state.sheet = { id: 'a1', track: 'actual', day: TODAY(), start: 480, end: 540, name: '', act: 'work', sub: null, planId: null };
     expect(sheetView(false)).not.toContain('data-a="shdone"');
+    expect(sheetView(false)).not.toContain('data-a="shstyle"');
     state.sheet = { id: null, track: 'plan', day: TODAY(), start: 480, end: 540, name: '', act: 'work', sub: null, planId: null };
     expect(sheetView(false)).not.toContain('data-a="shdone"');
+    expect(sheetView(false)).not.toContain('data-a="shstyle"');
+  });
+
+  it('done plans render struck through, skipped keep their cross', () => {
+    state.day = TODAY();
+    state.blocks = [
+      { id: 'p1', track: 'plan', day: TODAY(), start: 480, end: 540, act: 'work', status: 'done' },
+      { id: 'p2', track: 'plan', day: TODAY(), start: 600, end: 660, act: 'work', status: 'skipped' },
+      { id: 'p3', track: 'plan', day: TODAY(), start: 700, end: 760, act: 'work' }
+    ];
+    const html = todayView();
+    expect(html).toMatch(/class="blk p dn" data-a="edit" data-id="p1"/);
+    expect(html).toMatch(/class="blk p sk" data-a="edit" data-id="p2"/);
+    expect(html).toMatch(/class="blk p" data-a="edit" data-id="p3"/);
   });
 
   it('timeline blocks no longer carry inline action icons', () => {

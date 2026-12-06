@@ -16,7 +16,7 @@ type Action =
   | 'pgomonth' | 'pmonthback' | 'pgoweek' | 'pweekback' | 'pcapply' | 'pper'
   | 'repprev' | 'repnext' | 'rcat'
   | 'edit'
-  | 'shclose' | 'shtrack' | 'shact' | 'shsub' | 'shdel' | 'shsave' | 'shdone' | 'shskip' | 'shadj'
+  | 'shclose' | 'shtrack' | 'shact' | 'shsub' | 'shdel' | 'shsave' | 'shdone' | 'shskip' | 'shadj' | 'shstyle'
   | 'close' | 'clclose' | 'clsave'
   | 'expdata' | 'resetall'
   | 'cats' | 'catsback' | 'cnew' | 'catx' | 'cedit' | 'snew' | 'sedit'
@@ -230,6 +230,17 @@ const ACTIONS: Record<Action, Handler> = {
     const p = state.blocks.find(x => x.id === s.id);
     if (p) p.status = 'skipped';
     state.sheet = null;
+    render();
+  },
+  // Planned-style control: strike = done, cross = skipped, still going = no
+  // status at all. Marks the plan in place; the sheet stays open.
+  shstyle: ({ v }) => {
+    const s = state.sheet;
+    if (!s?.id || !v || denyClosed(s.day)) return;
+    const p = state.blocks.find(x => x.id === s.id);
+    if (!p) return;
+    if (v === 'done' || v === 'skipped') p.status = v;
+    else delete p.status;
     render();
   },
   // In-sheet "Adjust": turn this sheet into a pre-filled actual entry linked

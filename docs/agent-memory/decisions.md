@@ -41,3 +41,17 @@ review still exists inside the entry sheet (`shdone`/`shadj`/`shskip`), so a
 plan block can be confirmed by tapping it on the timeline.
 Consequences: The only way to confirm a plan is now the entry sheet; closed
 days remain read-only through the shared guards.
+
+D-004 | 2026-12-06 | accepted | Entry sheet: save row + action grid + planned style
+
+Context: Mockup buttons.jpg — full-width save on top, two-column action grid
+below (buttons.jpg is a finance app used as layout reference).
+Decision: `sheetView` renders Save as a full-width primary button, then a
+two-column grid (Delete | ✓ As planned / ✎ Adjust / ✕ Skip, delete-only for
+actual entries), then — plan entries only — a segmented "planned style"
+control: Stick (strikethrough = done), ✕ Crossed (skipped), Still going
+(no status). New `shstyle` action sets/clears the status in place without
+closing the sheet. Done plans render struck-through on the timeline
+(`.blk.dn`) so the chosen style is visible there.
+Consequences: Statuses stay `done|skipped|undefined` — no schema change.
+"As planned" still logs actual time; the style control only marks the plan.
