@@ -74,11 +74,6 @@ function afterRender(): void {
   restoreTlScroll();
 }
 
-/** Whether a modal sheet (entry, summary, period, editors) is open. */
-function sheetOpen(): boolean {
-  return !!(state.sheet || state.closing || state.psheet || state.cs || state.gs);
-}
-
 /** Full re-render: view + tab bar + any open sheets. Data mutations use this. */
 export function render(): void {
   const tl0 = document.getElementById('tl');
@@ -88,10 +83,8 @@ export function render(): void {
   state.animSheet = false;
 
   app.className = av ? 'anim' : '';
-  // The bar is invisible behind an open sheet's backdrop anyway — not
-  // rendering it removes the keyboard-viewport jump while typing.
   app.innerHTML = `<div class="view${av ? ' enter' : ''}">${viewBody()}</div>` +
-    (sheetOpen() ? '' : `<nav class="tabs"><div>${TABS.map(([k, t]) => `<button class="${state.tab === k ? 'on' : ''}" data-a="tab" data-v="${k}">${tabIcon(k)}${t}</button>`).join('')}</div></nav>`) +
+    `<nav class="tabs"><div>${TABS.map(([k, t]) => `<button class="${state.tab === k ? 'on' : ''}" data-a="tab" data-v="${k}">${tabIcon(k)}${t}</button>`).join('')}</div></nav>` +
     (state.sheet ? sheetView(as) : '') +
     (state.closing ? closeView(as) : '') +
     (state.psheet ? periodSheet() : '') +
@@ -176,34 +169,17 @@ export function openSheet(o: Partial<SheetEntry>): void {
   render();
 }
 
-let tabsMaskTimer: ReturnType<typeof setTimeout> | null = null;
-
-/** Opaque tab bar for ~320ms: nothing moves under the glass during a swap. */
-function maskTabs(): void {
-  const tabs = document.querySelector('.tabs');
-  if (!tabs) return;
-  tabs.classList.add('solid');
-  if (tabsMaskTimer !== null) clearTimeout(tabsMaskTimer);
-  tabsMaskTimer = setTimeout(() => {
-    document.querySelector('.tabs')?.classList.remove('solid');
-    tabsMaskTimer = null;
-  }, 320);
-}
-
 /** Switch view with the enter animation. */
 export function switchView(): void {
   state.animView = true;
   state.scroll = null;
-  // Swap the view and reset the page scroll in the SAME frame: the old
-  // content is never painted at the new scroll position, so nothing moves
-  // under the tab bar. (The old double-rAF split painted the old view
-  // snapped to the top for two frames through the translucent bar — the
-  // visible jump on every tab switch.)
-  requestAnimationFrame(() => {
-    render();
-    window.scrollTo(0, 0);
-    maskTabs();
-  });
+  window.scrollTo(0, 0);
+  // Split the scroll reset and the DOM swap across compositor commits.
+  // Doing both in one task makes iOS paint the fixed tab bar against the
+  // stale scroll offset for a few frames (the visible "layout jump" on
+  // every tab switch). The double rAF waits until the scroll has actually
+  // been painted, then swaps the view.
+  requestAnimationFrame(() => requestAnimationFrame(render));
 }
 
 /**

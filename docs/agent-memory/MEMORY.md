@@ -27,9 +27,6 @@ Mutable (edit, overwrite, prune and etc.). Keep entries short and actionable.
   - Plan visual language (D-016/D-017): going = dashed, 80%, ` •`; done =
     no outline, 45%, ` ✓`; crossed = solid, 100%, ` ✕` + struck name (mark
     unstruck — name in `.nm > span`, mark outside).
-  - Tab bar (D-018): bar hidden while a sheet is open; swap+scroll in one
-    rAF frame with a `.solid` opaque mask (~320 ms) around switches; glass
-    at 96% card.
   - Domain: activities + subactivities (trash → Uncategorised stub), blocks on
     plan/actual tracks (10-min grid, 06:00–24:00), per-activity stopwatches
     (no UI since 2026-12-06 — pomodoro timer removed for now; `timers` stays
