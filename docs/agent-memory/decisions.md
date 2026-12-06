@@ -64,3 +64,14 @@ Decision: Removed the `.blk.dn` timeline strikethrough and the struck
 "Stick" label; the style options are plain labels: ✓ Stick / ✕ Crossed /
 Still going. Done = ✓ mark only; skipped keeps ✕ + strikethrough.
 Consequences: Done and still-going plans differ only by the ✓ suffix.
+
+D-006 | 2026-12-06 | accepted | Stick = solid outline; style order crossed/still-going/stick (supersedes D-005)
+
+Context: After D-005 the user refined the Stick look further: a solid line,
+and the style options reordered.
+Decision: Done plans keep the ✓ mark and get a solid unbroken outline
+(`.blk.p.dn` reuses the dashed pattern strips without the dash gap) — dashed
+outline = still going, solid = done, ✕ + strikethrough = crossed. The style
+segment order is now ✕ Crossed → Still going → ✓ Stick.
+Consequences: No schema change; the plan visual language is
+dashed/solid/struck.

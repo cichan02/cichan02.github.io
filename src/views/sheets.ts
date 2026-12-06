@@ -42,7 +42,7 @@ export function sheetView(anim: boolean): string {
     <div><label class="f" for="sh-end">End</label><input type="time" id="sh-end" step="600" value="${s.end >= 1440 ? '00:00' : fmt(s.end)}"></div></div>
     <div class="row" style="margin-top:20px"><button class="btn pri" style="width:100%;padding:14px;border-radius:16px" data-a="shsave">Save</button></div>
     ${edit ? `<div class="gacts" style="margin-top:8px"><button class="btn dng gact" data-a="shdel" aria-label="Delete entry">${SVG(TRASH)}Delete</button>${isPlan ? `<button class="btn pri gact" data-a="shdone" aria-label="Mark done and record as planned">✓ As planned</button><button class="btn gact" data-a="shadj" aria-label="Log actual with adjustments">✎ Adjust</button><button class="btn gact" data-a="shskip" aria-label="Mark as skipped">✕ Skip</button>` : ''}</div>` : ''}
-    ${isPlan ? `<div class="seg" style="margin-top:8px">${(['done', 'skipped', 'none'] as const).map(v => `<button class="${pstat === v ? 'on' : ''}" data-a="shstyle" data-v="${v}" aria-label="Planned style ${v}">${v === 'done' ? '✓ Stick' : v === 'skipped' ? '✕ Crossed' : 'Still going'}</button>`).join('')}</div>` : ''}</div></div>`;
+    ${isPlan ? `<div class="seg" style="margin-top:8px">${(['skipped', 'none', 'done'] as const).map(v => `<button class="${pstat === v ? 'on' : ''}" data-a="shstyle" data-v="${v}" aria-label="Planned style ${v}">${v === 'done' ? '✓ Stick' : v === 'skipped' ? '✕ Crossed' : 'Still going'}</button>`).join('')}</div>` : ''}</div></div>`;
 }
 
 /** Day summary ("Close day") sheet. */
