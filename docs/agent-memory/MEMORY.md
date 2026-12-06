@@ -1,3 +1,21 @@
 # Memory
 
 Mutable (edit, overwrite, prune and etc.). Keep entries short and actionable.
+
+## Project
+- [2026-12-06] "Double Day" — mobile-first PWA (Vite + vanilla TS, no framework):
+  plan-vs-actual day planner, data in localStorage only.
+  - Rendering: `ui.ts` render() re-renders #app.innerHTML; event delegation via
+    `data-a` attributes handled by exhaustive ACTIONS table in `actions.ts`.
+  - State: single mutable object in `state.ts`; persistence `storage.ts`
+    (schema v3, key `doubleDay_v2`, strict validate() → DataError, never
+    overwrite corrupted store; debounced save; nested versioned backups).
+  - Pure logic in `logic.ts` (place() overlap trim/split, stats/ovAct,
+    periodDays, category helpers). Views in `src/views/` (today, calendar,
+    report, sheets, settings); charts.ts = SVG donuts/bars.
+  - Domain: activities + subactivities (trash → Uncategorised stub), blocks on
+    plan/actual tracks (10-min grid, 06:00–24:00), per-activity stopwatches,
+    pomodoro (25/5) records the focused activity, closed days are read-only,
+    report periods memorized.
+  - Tests: vitest + happy-dom in tests/ (logic, storage, views).
+    CI: GitHub Actions deploys to Pages on push to master (npm test + build).
