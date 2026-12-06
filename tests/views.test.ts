@@ -580,20 +580,20 @@ describe('goals section', () => {
   });
 
   it('empty state invites to add the first goal', () => {
-    expect(goalsSection()).toContain('No goals yet');
+    expect(goalsSection({})).toContain('No goals yet');
   });
 
   it('collapsed section hides every list', () => {
     state.gopen = false;
     state.goals = [goal({})];
-    const html = goalsSection();
+    const html = goalsSection({});
     expect(html).not.toContain('data-a="gper"');
     expect(html).not.toContain('data-a="gsedit"');
   });
 
   it('stacks one chips row and one card per mode that has goals', () => {
     state.goals = [goal({ id: 'd1', period: 'day', n: 'Daily walk' }), goal({ id: 'w1', period: 'week', n: 'Deep work' })];
-    const html = goalsSection();
+    const html = goalsSection({});
     expect(html.match(/class="gsec"/g)).toHaveLength(2);
     expect(html).toContain('data-a="gper"');
     expect(html).toContain('Daily walk');
@@ -605,7 +605,7 @@ describe('goals section', () => {
 
   it('a goal shows only in the list of its own period', () => {
     state.goals = [goal({ id: 'm1', period: 'month', n: 'Monthly reading' })];
-    const html = goalsSection();
+    const html = goalsSection({});
     expect(html).toContain('Monthly reading');
     // only the month chips row exists
     expect(html).toMatch(/data-a="gper" data-v="m:/);
@@ -615,7 +615,7 @@ describe('goals section', () => {
   it('rows show logged vs limit hours and mark over-limit in red', () => {
     state.goals = [goal({ id: 'd1', period: 'day', limit: 1 })];
     state.blocks = [{ id: 'a1', track: 'actual', day: TODAY(), start: 480, end: 600, act: 'work' }]; // 2 h
-    const html = goalsSection();
+    const html = goalsSection({});
     expect(html).toContain('2 h');
     expect(html).toContain('/ 1 h');
     expect(html).toMatch(/class="gv over"/);
@@ -626,7 +626,7 @@ describe('goals section', () => {
 
   it('rows with nothing logged are greyed out', () => {
     state.goals = [goal({ id: 'w1' })];
-    const html = goalsSection();
+    const html = goalsSection({});
     expect(html).toMatch(/class="gv zero"/);
     expect(html).toMatch(/<b>0<\/b> \/ 4 h/);
     // no red, no over

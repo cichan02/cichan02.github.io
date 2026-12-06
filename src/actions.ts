@@ -4,7 +4,7 @@ import { clearSubEntries, countEntries, dropGoalSub, mkBlock, moveSubEntries, pl
 import { decodePeriod } from './periods';
 import { actOf, goalStyle, goalTitle, state } from './state';
 import { collect, makeBackup, parseBackup, saveData, DataError } from './storage';
-import { openSheet, render, switchView, toast, closeWithAnim } from './ui';
+import { openSheet, render, renderView, renderSheet, renderGoals, removeSheets, switchView, toast, closeWithAnim } from './ui';
 
 import type { CatSheet, Goal, GoalPeriod } from './types';
 
@@ -102,17 +102,17 @@ const ACTIONS: Record<Action, Handler> = {
   calprev: () => {
     state.calM--;
     if (state.calM < 0) { state.calM = 11; state.calY--; }
-    render();
+    renderView();
   },
   calnext: () => {
     state.calM++;
     if (state.calM > 11) { state.calM = 0; state.calY++; }
-    render();
+    renderView();
   },
   calnow: () => {
     state.calY = new Date().getFullYear();
     state.calM = new Date().getMonth();
-    render();
+    renderView();
   },
   calday: ({ v }) => {
     if (!v) return;
@@ -120,9 +120,9 @@ const ACTIONS: Record<Action, Handler> = {
     state.tab = 'today';
     switchView();
   },
-  prev: () => { state.day = shift(state.day, -1); switchView(); },
-  next: () => { state.day = shift(state.day, 1); switchView(); },
-  goto: () => { state.day = TODAY(); switchView(); },
+  prev: () => { state.day = shift(state.day, -1); renderView(); },
+  next: () => { state.day = shift(state.day, 1); renderView(); },
+  goto: () => { state.day = TODAY(); renderView(); },
   popen: () => {
     state.psheet = true;
     state.animSheet = true;
@@ -136,32 +136,33 @@ const ACTIONS: Record<Action, Handler> = {
   },
   pclose: () => closeWithAnim(() => { state.psheet = false; }),
   rmode: ({ v }) => {
-    if (v === 'breakdown' || v === 'compare') { state.rmode = v; state.rcat = null; render(); }
+    if (v === 'breakdown' || v === 'compare') { state.rmode = v; state.rcat = null; renderView(); }
   },
-  psec: ({ v }) => { if (v) { state.psec = state.psec === v ? null : v; render(); } },
+  // Everything below only changes what the open period sheet shows.
+  psec: ({ v }) => { if (v) { state.psec = state.psec === v ? null : v; renderSheet(); } },
   pyear: ({ v }) => {
     const y = num(v);
     state.pyear = state.pyear === y ? null : y;
     state.pmonth = null;
     state.pweek = null;
     state.pmode = 'months';
-    render();
+    renderSheet();
   },
   pmode: ({ v }) => {
-    if (v === 'months' || v === 'weeks') { state.pmode = v; render(); }
+    if (v === 'months' || v === 'weeks') { state.pmode = v; renderSheet(); }
   },
-  pgomonth: ({ v }) => { state.pmonth = ym(v); render(); },
-  pmonthback: () => { state.pmonth = null; render(); },
-  pgoweek: ({ v }) => { if (v) { state.pweek = v; render(); } },
-  pweekback: () => { state.pweek = null; render(); },
+  pgomonth: ({ v }) => { state.pmonth = ym(v); renderSheet(); },
+  pmonthback: () => { state.pmonth = null; renderSheet(); },
+  pgoweek: ({ v }) => { if (v) { state.pweek = v; renderSheet(); } },
+  pweekback: () => { state.pweek = null; renderSheet(); },
   pcapply: () => {
     const c = state.custom;
     if (!c.start || !c.end) { toast('Pick both dates'); return; }
     if (c.end < c.start) { toast('"From" must be before "To"'); return; }
     state.period = { t: 'custom', start: c.start, end: c.end };
-    state.psheet = false;
-    state.rcat = null;
-    render();
+    closePicker();
+    removeSheets();
+    renderView();
   },
   pper: ({ v }) => {
     if (!v) return;
@@ -171,7 +172,8 @@ const ACTIONS: Record<Action, Handler> = {
     // History keeps the previous strip.
     if (state.period.t !== 'all') { state.chipBase = state.period; state.chipRel = false; }
     closePicker();
-    render();
+    removeSheets();
+    renderView();
   },
   // Relative picks (the relative chips and the sheet's Current Periods
   // rows) always keep the relative strip.
@@ -181,7 +183,8 @@ const ACTIONS: Record<Action, Handler> = {
     state.chipBase = state.period;
     state.chipRel = true;
     closePicker();
-    render();
+    removeSheets();
+    renderView();
   },
   // Custom chip: open the period sheet right on the Custom section.
   pcustom: () => {
@@ -194,13 +197,14 @@ const ACTIONS: Record<Action, Handler> = {
     state.custom = state.period.t === 'custom' ? { ...state.period } : { start: shift(TODAY(), -6), end: TODAY() };
     render();
   },
+  // Period stepping only changes the report body.
   repprev: () => {
     const p = state.period;
     if (p.t === 'day') p.day = shift(p.day, -1);
     else if (p.t === 'week') p.day = shift(p.day, -7);
     else if (p.t === 'month') { const d = new Date(p.y, p.m - 1, 15); p.y = d.getFullYear(); p.m = d.getMonth(); }
     else if (p.t === 'year') p.y--;
-    render();
+    renderView();
   },
   repnext: () => {
     const p = state.period;
@@ -208,12 +212,12 @@ const ACTIONS: Record<Action, Handler> = {
     else if (p.t === 'week') p.day = shift(p.day, 7);
     else if (p.t === 'month') { const d = new Date(p.y, p.m + 1, 15); p.y = d.getFullYear(); p.m = d.getMonth(); }
     else if (p.t === 'year') p.y++;
-    render();
+    renderView();
   },
   // Tap a breakdown segment: focus that category; tapping it again shows all.
   rcat: ({ v }) => {
     state.rcat = state.rcat === v || !v ? null : v;
-    render();
+    renderView();
   },
   edit: ({ id }) => {
     if (id === 'live') { toast('Stop the timer to edit this entry'); return; }
@@ -223,13 +227,13 @@ const ACTIONS: Record<Action, Handler> = {
   },
   shclose: () => closeWithAnim(() => { state.sheet = null; }),
   shtrack: ({ v }) => {
-    if (state.sheet && (v === 'plan' || v === 'actual')) { state.sheet.track = v; render(); }
+    if (state.sheet && (v === 'plan' || v === 'actual')) { state.sheet.track = v; renderSheet(); }
   },
   shact: ({ id }) => {
-    if (state.sheet && id) { state.sheet.act = id; state.sheet.sub = null; render(); }
+    if (state.sheet && id) { state.sheet.act = id; state.sheet.sub = null; renderSheet(); }
   },
   shsub: ({ id }) => {
-    if (state.sheet) { state.sheet.sub = id || null; render(); }
+    if (state.sheet) { state.sheet.sub = id || null; renderSheet(); }
   },
   shdel: () => {
     if (!state.sheet || denyClosed(state.sheet.day)) return;
@@ -275,6 +279,7 @@ const ACTIONS: Record<Action, Handler> = {
     if (!p) return;
     if (v === 'done' || v === 'skipped') p.status = v;
     else delete p.status;
+    // The status also restyles the plan block on the timeline behind.
     render();
   },
   // In-sheet "Adjust": turn this sheet into a pre-filled actual entry linked
@@ -285,7 +290,7 @@ const ACTIONS: Record<Action, Handler> = {
     const p = state.blocks.find(x => x.id === s.id);
     if (!p) { state.sheet = null; render(); return; }
     state.sheet = { id: null, track: 'actual', day: p.day, start: p.start, end: p.end, name: p.name ?? '', act: p.act, sub: p.sub ?? null, planId: p.id };
-    render();
+    renderSheet();
   },
   shsave: () => {
     const s = state.sheet;
@@ -310,7 +315,10 @@ const ACTIONS: Record<Action, Handler> = {
   },
   close: () => { state.closing = true; state.animSheet = true; render(); },
   clclose: () => closeWithAnim(() => { state.closing = false; }),
-  clsave: () => { state.closed[state.day] = true; state.closing = false; toast('Day closed'); },
+  clsave: () => {
+    closeWithAnim(() => { state.closed[state.day] = true; state.closing = false; });
+    toast('Day closed');
+  },
   expdata: () => {
     const blob = new Blob([JSON.stringify(makeBackup(state), null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
@@ -340,7 +348,7 @@ const ACTIONS: Record<Action, Handler> = {
     state.animSheet = true;
     render();
   },
-  catx: ({ id }) => { if (id) { state.catOpen = state.catOpen === id ? null : id; render(); } },
+  catx: ({ id }) => { if (id) { state.catOpen = state.catOpen === id ? null : id; renderView(); } },
   cedit: ({ id }) => {
     const a = state.acts.find(x => x.id === id);
     if (!a) return;
@@ -368,13 +376,13 @@ const ACTIONS: Record<Action, Handler> = {
 
   /* ---------- categories: editor sheet ---------- */
   csclose: () => closeWithAnim(() => { state.cs = null; }),
-  csicopen: () => { if (state.cs) { state.cs.iconOpen = !state.cs.iconOpen; render(); } },
-  cscopen: () => { if (state.cs) { state.cs.colorOpen = !state.cs.colorOpen; render(); } },
-  csicon: ({ v }) => { if (state.cs && v) { state.cs.icon = v; render(); } },
-  cscolor: ({ v }) => { if (state.cs && v) { state.cs.color = v; state.cs.colorOpen = false; render(); } },
-  csarch: () => { if (state.cs) { state.cs.arch = !state.cs.arch; render(); } },
+  csicopen: () => { if (state.cs) { state.cs.iconOpen = !state.cs.iconOpen; renderSheet(); } },
+  cscopen: () => { if (state.cs) { state.cs.colorOpen = !state.cs.colorOpen; renderSheet(); } },
+  csicon: ({ v }) => { if (state.cs && v) { state.cs.icon = v; renderSheet(); } },
+  cscolor: ({ v }) => { if (state.cs && v) { state.cs.color = v; state.cs.colorOpen = false; renderSheet(); } },
+  csarch: () => { if (state.cs) { state.cs.arch = !state.cs.arch; renderSheet(); } },
   csmove: ({ id }) => {
-    if (state.cs && id && id !== state.cs.parent) { state.cs.parent = id; render(); }
+    if (state.cs && id && id !== state.cs.parent) { state.cs.parent = id; renderSheet(); }
   },
   cssave: () => {
     const cs = state.cs;
@@ -454,7 +462,7 @@ const ACTIONS: Record<Action, Handler> = {
   },
 
   /* ---------- goals ---------- */
-  gtoggle: () => { state.gopen = !state.gopen; render(); },
+  gtoggle: () => { state.gopen = !state.gopen; renderGoals(); },
   gadd: () => {
     // A new goal starts as its target category: title, icon and colour inherit.
     const act = state.acts.find(a => !a.arch)?.id ?? null;
@@ -485,15 +493,15 @@ const ACTIONS: Record<Action, Handler> = {
     else if (p.t === 'week') sel.week = p.day;
     else if (p.t === 'month') sel.month = { y: p.y, m: p.m };
     else if (p.t === 'year') sel.year = p.y;
-    render();
+    renderGoals();
   },
 
   /* ---------- goal editor sheet ---------- */
   gsclose: () => closeWithAnim(() => { state.gs = null; }),
-  gsicopen: () => { if (state.gs) { state.gs.iconOpen = !state.gs.iconOpen; render(); } },
-  gscopen: () => { if (state.gs) { state.gs.colorOpen = !state.gs.colorOpen; render(); } },
-  gsicon: ({ v }) => { if (state.gs && v) { state.gs.icon = v; state.gs.iconPicked = true; render(); } },
-  gscolor: ({ v }) => { if (state.gs && v) { state.gs.color = v; state.gs.colorPicked = true; state.gs.colorOpen = false; render(); } },
+  gsicopen: () => { if (state.gs) { state.gs.iconOpen = !state.gs.iconOpen; renderSheet(); } },
+  gscopen: () => { if (state.gs) { state.gs.colorOpen = !state.gs.colorOpen; renderSheet(); } },
+  gsicon: ({ v }) => { if (state.gs && v) { state.gs.icon = v; state.gs.iconPicked = true; renderSheet(); } },
+  gscolor: ({ v }) => { if (state.gs && v) { state.gs.color = v; state.gs.colorPicked = true; state.gs.colorOpen = false; renderSheet(); } },
   // An empty id means "All categories"; picking a category resets its sub
   // and re-seeds title/icon/colour until the user picks their own.
   gsact: ({ id }) => {
@@ -503,19 +511,19 @@ const ACTIONS: Record<Action, Handler> = {
     if (!state.gs.titlePicked) state.gs.title = goalTitle(state.gs.act, null);
     if (!state.gs.iconPicked) state.gs.icon = goalStyle(state.gs.act).i;
     if (!state.gs.colorPicked) state.gs.color = goalStyle(state.gs.act).c;
-    render();
+    renderSheet();
   },
   gssub: ({ id }) => {
     if (!state.gs) return;
     state.gs.sub = id || null;
     // The title follows the subcategory until the user types their own.
     if (!state.gs.titlePicked) state.gs.title = goalTitle(state.gs.act, state.gs.sub);
-    render();
+    renderSheet();
   },
   gsperiod: ({ v }) => {
     if (state.gs && (v === 'day' || v === 'week' || v === 'month' || v === 'year')) {
       state.gs.period = v as GoalPeriod;
-      render();
+      renderSheet();
     }
   },
   gssave: () => {

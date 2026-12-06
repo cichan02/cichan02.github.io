@@ -1,6 +1,7 @@
 import { D0, PX, UNCAT } from './constants';
 import { nowMin, TODAY } from './dates';
 import { tabIcon } from './icons';
+import { calInfo } from './logic';
 import { collect, scheduleSave } from './storage';
 import { state } from './state';
 import { esc } from './util';
@@ -9,6 +10,7 @@ import { todayView } from './views/today';
 import { calendarView } from './views/calendar';
 import { reviewView } from './views/report';
 import { settingsView } from './views/settings';
+import { goalsSection } from './views/goals';
 import { sheetView, closeView } from './views/entry-sheet';
 import { periodSheet } from './views/period-sheet';
 import { catEditSheet, goalSheet } from './views/editors';
@@ -38,6 +40,41 @@ function centerChip(el: Element | null): void {
   row.scrollLeft = Math.max(0, row.scrollLeft + (sr.left - rr.left) - (rr.width - sr.width) / 2);
 }
 
+/** Keep every selected chip centered in its horizontal scroll row. */
+function centerChips(): void {
+  document.querySelectorAll('.qrow .qp.on').forEach(el => centerChip(el));
+}
+
+/** Put the timeline back at its previous offset (or a sensible default). */
+function restoreTlScroll(): void {
+  const t = document.getElementById('tl');
+  if (!t) return;
+  if (state.scroll == null) {
+    state.scroll = state.day === TODAY()
+      ? Math.max(0, ((nowMin() - D0) / 10) * PX - 200)
+      : (((420 - D0) / 10) * PX - 20);
+  }
+  t.scrollTop = state.scroll;
+}
+
+/** Markup of the current main view (no tab bar, no sheets). */
+function viewBody(): string {
+  return state.corrupted
+    ? corruptedView()
+    : state.tab === 'today' ? todayView()
+    : state.tab === 'calendar' ? calendarView()
+    : state.tab === 'report' ? reviewView()
+    : settingsView();
+}
+
+function afterRender(): void {
+  scheduleSave(collect(state));
+  state.pop = null;
+  centerChips();
+  restoreTlScroll();
+}
+
+/** Full re-render: view + tab bar + any open sheets. Data mutations use this. */
 export function render(): void {
   const tl0 = document.getElementById('tl');
   if (tl0) state.scroll = tl0.scrollTop;
@@ -45,15 +82,8 @@ export function render(): void {
   state.animView = false;
   state.animSheet = false;
 
-  const body = state.corrupted
-    ? corruptedView()
-    : state.tab === 'today' ? todayView()
-    : state.tab === 'calendar' ? calendarView()
-    : state.tab === 'report' ? reviewView()
-    : settingsView();
-
   app.className = av ? 'anim' : '';
-  app.innerHTML = `<div class="view${av ? ' enter' : ''}">${body}</div>` +
+  app.innerHTML = `<div class="view${av ? ' enter' : ''}">${viewBody()}</div>` +
     `<nav class="tabs"><div>${TABS.map(([k, t]) => `<button class="${state.tab === k ? 'on' : ''}" data-a="tab" data-v="${k}">${tabIcon(k)}${t}</button>`).join('')}</div></nav>` +
     (state.sheet ? sheetView(as) : '') +
     (state.closing ? closeView(as) : '') +
@@ -61,21 +91,48 @@ export function render(): void {
     (state.cs ? catEditSheet(as) : '') +
     (state.gs ? goalSheet(as) : '');
 
-  scheduleSave(collect(state));
-  state.pop = null;
+  afterRender();
+}
 
-  // Keep every selected chip centered in its horizontal scroll row
-  // (Report quick periods, goals period chips).
-  document.querySelectorAll('.qrow .qp.on').forEach(el => centerChip(el));
-  const t = document.getElementById('tl');
-  if (t) {
-    if (state.scroll == null) {
-      state.scroll = state.day === TODAY()
-        ? Math.max(0, ((nowMin() - D0) / 10) * PX - 200)
-        : (((420 - D0) / 10) * PX - 20);
-    }
-    t.scrollTop = state.scroll;
-  }
+/** Scoped re-render: only the view subtree. Tab bar, sheets and their scroll
+ *  state stay mounted. For UI-only state changes (period picks, expanders). */
+export function renderView(): void {
+  const tl0 = document.getElementById('tl');
+  if (tl0) state.scroll = tl0.scrollTop;
+  const view = app.querySelector<HTMLElement>('.view');
+  if (!view) { render(); return; }
+  view.outerHTML = `<div class="view">${viewBody()}</div>`;
+  afterRender();
+}
+
+/** Scoped re-render: only the open sheet's subtree, its scroll preserved. */
+export function renderSheet(): void {
+  const bd = app.querySelector<HTMLElement>('.bd');
+  if (!bd) { render(); return; }
+  let fresh = '';
+  if (state.sheet) fresh = sheetView(false);
+  else if (state.gs) fresh = goalSheet(false);
+  else if (state.cs) fresh = catEditSheet(false);
+  else if (state.psheet) fresh = periodSheet();
+  if (!fresh) { render(); return; }
+  const sc = bd.querySelector<HTMLElement>('.sheet')?.scrollTop ?? 0;
+  bd.outerHTML = fresh;
+  const ns = app.querySelector<HTMLElement>('.bd .sheet');
+  if (ns) ns.scrollTop = sc;
+  scheduleSave(collect(state));
+}
+
+/** Scoped re-render of the goals section on the Plan tab. */
+export function renderGoals(): void {
+  const el = app.querySelector<HTMLElement>('#goals');
+  if (!el) { renderView(); return; }
+  el.outerHTML = goalsSection(calInfo(state.blocks));
+  afterRender();
+}
+
+/** Drop every open sheet node at once (a pick applied from chips or sheet). */
+export function removeSheets(): void {
+  app.querySelectorAll('.bd').forEach(el => el.remove());
 }
 
 let toastTimer: ReturnType<typeof setTimeout> | null = null;

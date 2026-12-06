@@ -1,13 +1,12 @@
 import { calInfo, domC } from '../logic';
+import type { CalInfo } from '../logic';
 import { actOf, state } from '../state';
 import { TODAY } from '../dates';
 import { CH } from '../icons';
 import { goalsSection } from './goals';
 
-type DayInfo = { pm: number; am: number; P: Record<string, number>; A: Record<string, number> };
-
 function monthGrid(
-  y: number, m: number, info: Record<string, DayInfo>, todayK: string, selDay: string, act: string, pre = ''
+  y: number, m: number, info: CalInfo, todayK: string, selDay: string, act: string, pre = ''
 ): string {
   const off = (new Date(y, m, 1).getDay() + 6) % 7, dim = new Date(y, m + 1, 0).getDate();
   const wd = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map(w => `<div class="wd">${w}</div>`).join('');
@@ -39,5 +38,5 @@ export function calendarView(): string {
   </div>
   ${body}
   ${isNow ? '' : `<div class="row" style="margin-top:12px"><button class="btn pri" data-a="calnow" style="flex:1;padding:14px;border-radius:16px">Current month</button></div>`}
-  ${goalsSection()}`;
+  ${goalsSection(info)}`;
 }

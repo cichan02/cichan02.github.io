@@ -191,3 +191,27 @@ transitions 150 ms; toast slides via opacity/transform transition.
 Consequences: `ui.ts` no longer throws when #app is missing (falls back to
 body — needed for happy-dom toast test). No behavior changes otherwise;
 114 → 115 tests green.
+
+D-015 | 2026-12-06 | accepted | Scoped rendering: renderView / renderSheet / renderGoals
+
+Context: Second perf pass — every action still re-mounted the entire app.
+Decision: `render()` (full) is now joined by scoped entry points in `ui.ts`:
+`renderView()` replaces only the `.view` subtree (restores `#tl` scroll,
+recenters chips, schedules save), `renderSheet()` replaces only the open
+`.bd`/sheet subtree (scroll preserved), `renderGoals()` replaces only
+`#goals` on the Plan tab, and `removeSheets()` drops open sheet nodes for
+pick-applies. Action rule: data mutations, sheet mounts and tab/day switches
+keep the full `render()`; UI-only view changes use `renderView()` (prev/next/
+goto, calprev/calnext/calnow, rmode, rcat, catx); chip/period picks use
+`removeSheets()` + `renderView()` (pper/prel/pcapply); in-sheet cosmetic
+changes use `renderSheet()` (shtrack/shact/shsub/shadj, cs*/gs* pickers and
+pickers' toggles, psec/pyear/pmode/pgomonth/pmonthback/pgoweek/pweekback);
+gper/gtoggle use `renderGoals()`.
+Also: `clsave` regression from the persistent toast fixed (it relied on
+toast()'s old internal render); period-sheet Intl formatters hoisted to
+module scope; `calInfo` computed once per Plan-tab render and passed into
+`goalsSection(info)` (goals.ts no longer rescans blocks for week chips);
+`stats().M` — see D-014.
+Consequences: Same period value may look different depending on render
+scope — none observed; all renders funnel through `afterRender()` so save
+and chip-centering stay uniform. 115 tests green.

@@ -1,5 +1,5 @@
-import { calInfo, goalProgress } from '../logic';
-import type { GoalProgress } from '../logic';
+import { goalProgress } from '../logic';
+import type { CalInfo, GoalProgress } from '../logic';
 import { hm, parseKey, pad, shift, TODAY, weekStartOf } from '../dates';
 import { CH, ico } from '../icons';
 import { chip } from './chips';
@@ -29,7 +29,7 @@ const selVal = (m: GoalPeriod): string =>
   : 'y:' + state.gsel.year;
 
 /** Navigable period chips of one goals list, selected one underlined. */
-function chipRow(m: GoalPeriod): string {
+function chipRow(m: GoalPeriod, info: CalInfo): string {
   const sel = state.gsel;
   let chips: Array<[string, string]>;
   if (m === 'day') {
@@ -40,7 +40,7 @@ function chipRow(m: GoalPeriod): string {
     });
   } else if (m === 'week') {
     const y = String(parseKey(sel.week).getFullYear());
-    const weeks = [...new Set(Object.keys(calInfo(state.blocks)).filter(k => k.startsWith(y)).map(weekStartOf))].sort();
+    const weeks = [...new Set(Object.keys(info).filter(k => k.startsWith(y)).map(weekStartOf))].sort();
     chips = weeks.map(ws => {
       const end = shift(ws, 6);
       return [`${wk(ws)} – ${wk(end)} ${parseKey(end).getFullYear()}`, 'w:' + ws];
@@ -83,13 +83,13 @@ function goalCard(m: GoalPeriod): string {
 }
 
 /** "Goals ▾ +" header and the stacked per-period lists (mockups 1, 7, 8). */
-export function goalsSection(): string {
+export function goalsSection(info: CalInfo): string {
   const lists = MODES.map(([m]) => {
     const card = goalCard(m);
-    return card ? `<div class="gsec">${chipRow(m)}${card}</div>` : '';
+    return card ? `<div class="gsec">${chipRow(m, info)}${card}</div>` : '';
   }).join('');
   const body = state.gopen
     ? (lists || '<div class="card small mute" style="text-align:center;padding:18px">No goals yet — tap + to add one.</div>')
     : '';
-  return `<div class="ghead"><b>Goals</b><button class="gchv" data-a="gtoggle" aria-label="${state.gopen ? 'Hide goals' : 'Show goals'}">${CH(state.gopen ? 'M6 9l6 6 6-6' : 'M9 6l6 6-6 6')}</button><span class="sp"></span><button class="gplus" data-a="gadd" aria-label="New goal">${CH('M12 5v14M5 12h14')}</button></div>${body}`;
+  return `<div id="goals"><div class="ghead"><b>Goals</b><button class="gchv" data-a="gtoggle" aria-label="${state.gopen ? 'Hide goals' : 'Show goals'}">${CH(state.gopen ? 'M6 9l6 6 6-6' : 'M9 6l6 6-6 6')}</button><span class="sp"></span><button class="gplus" data-a="gadd" aria-label="New goal">${CH('M12 5v14M5 12h14')}</button></div>${body}</div>`;
 }

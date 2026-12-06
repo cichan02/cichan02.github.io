@@ -20,6 +20,10 @@ Mutable (edit, overwrite, prune and etc.). Keep entries short and actionable.
     sheet dismissals animate out via `closeWithAnim` (~190 ms), data-saving
     closes are instant. `stats().M` replaced the O(categories × blocks)
     ovAct rescans in the Report.
+  - Scoped rendering (D-015): `render()` full; `renderView()` view-only
+    subtree; `renderSheet()` open-sheet subtree (scroll preserved);
+    `renderGoals()` #goals only; `removeSheets()` for pick-applies.
+    Rule: data mutations/sheet mounts → full; UI-only → scoped.
   - Domain: activities + subactivities (trash → Uncategorised stub), blocks on
     plan/actual tracks (10-min grid, 06:00–24:00), per-activity stopwatches
     (no UI since 2026-12-06 — pomodoro timer removed for now; `timers` stays

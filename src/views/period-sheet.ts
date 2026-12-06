@@ -7,6 +7,9 @@ import { encodePeriod as enc, } from '../periods';
 import { periodIs } from './report';
 import type { Period } from '../types';
 
+const DAY_LBL_FMT = new Intl.DateTimeFormat('en', { weekday: 'short', day: 'numeric', month: 'short' });
+const WK_FMT = new Intl.DateTimeFormat('en', { day: 'numeric', month: 'short' });
+
 /** Report period picker sheet. */
 export function periodSheet(): string {
   const info = calInfo(state.blocks), todayK = TODAY(), now = new Date();
@@ -16,10 +19,8 @@ export function periodSheet(): string {
     hasYear.add(d.slice(0, 4));
     hasMonth.add(d.slice(0, 7));
   }
-  const dayLbl = (d: string): string =>
-    new Intl.DateTimeFormat('en', { weekday: 'short', day: 'numeric', month: 'short' }).format(parseKey(d));
-  const wk = (d: string): string =>
-    new Intl.DateTimeFormat('en', { day: 'numeric', month: 'short' }).format(parseKey(d));
+  const dayLbl = (d: string): string => DAY_LBL_FMT.format(parseKey(d));
+  const wk = (d: string): string => WK_FMT.format(parseKey(d));
   const CAL = '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 9.5h17M8 3.5V7M16 3.5V7"/>';
   const chev = (open: boolean): string =>
     `<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${open ? '<path d="M6 9l6 6 6-6"/>' : '<path d="M9 6l6 6-6 6"/>'}</svg>`;

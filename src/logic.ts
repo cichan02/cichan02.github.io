@@ -106,10 +106,11 @@ export const stats = (blocks: Block[], timers: Record<string, Timer>, days: stri
 };
 
 /** Per-day totals for calendar dots: {pm, am, P, A}. */
-export const calInfo = (
-  blocks: Block[]
-): Record<string, { pm: number; am: number; P: Record<string, number>; A: Record<string, number> }> => {
-  const map: Record<string, { pm: number; am: number; P: Record<string, number>; A: Record<string, number> }> = {};
+/** Per-day totals for calendar dots and goals chips. */
+export type CalInfo = Record<string, { pm: number; am: number; P: Record<string, number>; A: Record<string, number> }>;
+
+export const calInfo = (blocks: Block[]): CalInfo => {
+  const map: CalInfo = {};
   for (const b of blocks) {
     const o = map[b.day] ?? (map[b.day] = { pm: 0, am: 0, P: {}, A: {} });
     const dur = b.end - b.start;
