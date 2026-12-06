@@ -1,5 +1,5 @@
 import { ACT0, UNCAT } from './constants';
-import { TODAY, shift } from './dates';
+import { TODAY, shift, weekStartOf } from './dates';
 import type { Activity, Block, State, SubActivity } from './types';
 
 export const state: State = {
@@ -15,7 +15,7 @@ export const state: State = {
   closing: false,
   closed: {},
   notes: {},
-  goals: { sport: 3, study: 4 },
+  goals: [],
   period: { t: 'week', day: TODAY() },
   psheet: false,
   pyear: null,
@@ -34,9 +34,16 @@ export const state: State = {
   animView: true,
   animSheet: false,
   pop: null,
-  calMode: 'month',
   calY: new Date().getFullYear(),
   calM: new Date().getMonth(),
+  gopen: true,
+  gsel: {
+    day: TODAY(),
+    week: weekStartOf(TODAY()),
+    month: { y: new Date().getFullYear(), m: new Date().getMonth() },
+    year: new Date().getFullYear()
+  },
+  gs: null,
   corrupted: null
 };
 

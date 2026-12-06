@@ -21,15 +21,17 @@ import {
   DataError
 } from '../src/storage';
 import { state } from '../src/state';
-import type { AppData } from '../src/types';
+import type { AppData, Goal } from '../src/types';
+
+const goal: Goal = { id: 'g1', n: 'Deep work', i: 'target', c: '#3B7BF6', act: 'work', period: 'week', limit: 4 };
 
 const data = (over: Partial<AppData> = {}): AppData => ({
-  schemaVersion: 3,
+  schemaVersion: 4,
   acts: [{ id: 'work', n: 'Work', c: '#3B7BF6', i: 'work', arch: false, subs: [] }],
   blocks: [{ id: 'b1', track: 'plan', day: '2026-01-05', start: 480, end: 540, act: 'work' }],
   notes: { '2026-01-05': 'ok' },
   closed: { '2026-01-05': true },
-  goals: { work: 3 },
+  goals: [goal],
   timers: {},
   pomodoro: null,
   period: { t: 'week', day: '2026-01-05' },
@@ -71,7 +73,7 @@ describe('legacy doubleDay_v1 migration', () => {
     const res = loadData();
     expect(res.error).toBeNull();
     expect(res.data?.blocks).toHaveLength(1);
-    expect(res.data?.schemaVersion).toBe(3);
+    expect(res.data?.schemaVersion).toBe(4);
   });
 
   it('prefers the new key over the legacy key', () => {
@@ -112,10 +114,12 @@ describe('validation', () => {
       rmode: 'breakdown'
     };
     const res = validate(v2);
-    expect(res.schemaVersion).toBe(3);
+    expect(res.schemaVersion).toBe(4);
     expect(res.acts[0]?.arch).toBe(false);
     expect(res.acts[0]?.subs[0]?.arch).toBe(false);
     expect(res.acts[1]?.arch).toBe(true);
+    // the legacy {actId: hours} map is discarded: it never had a UI
+    expect(res.goals).toEqual([]);
   });
 
   it('rejects bad block ranges and dates', () => {
@@ -192,6 +196,51 @@ describe('backups', () => {
     expect(() => parseBackup('{"app":"other"}')).toThrow(DataError);
     expect(() => parseBackup('not json')).toThrow(DataError);
     expect(() => parseBackup('{"app":"double-day","data":{"acts":"nope"}}')).toThrow(DataError);
+  });
+});
+
+describe('goals (schema v4)', () => {
+  it('round-trips goal entities', () => {
+    const goals: Goal[] = [
+      goal,
+      { id: 'g2', n: 'All activity', i: 'crown', c: '#E8A33D', act: null, period: 'month', limit: 40 },
+      { id: 'g3', n: 'Snacks', i: 'cart', c: '#E26FA6', act: 'work', sub: 's1', period: 'day', limit: 0.5 }
+    ];
+    saveData(data({ goals }));
+    const res = loadData();
+    expect(res.error).toBeNull();
+    expect(res.data?.goals).toEqual(goals);
+  });
+
+  it('discards the legacy {actId: hours} map on migration from v3', () => {
+    const v3 = { ...data(), schemaVersion: 3, goals: { work: 3 } as unknown as AppData['goals'] };
+    const res = validate(v3);
+    expect(res.schemaVersion).toBe(4);
+    expect(res.goals).toEqual([]);
+  });
+
+  it('rejects malformed goals without touching storage', () => {
+    const bad = (g: unknown): AppData => data({ goals: g as AppData['goals'] });
+    expect(() => validate(bad([{ ...goal, period: 'banana' }]))).toThrow(DataError);
+    expect(() => validate(bad([{ ...goal, limit: 0 }]))).toThrow(DataError);
+    expect(() => validate(bad([{ ...goal, limit: -2 }]))).toThrow(DataError);
+    expect(() => validate(bad([{ ...goal, n: '' }]))).not.toThrow(); // name checked by the UI, not the store
+    localStorage.setItem(SKEY, JSON.stringify(data({ goals: [{ id: 'g', period: 'week' } as unknown as Goal] })));
+    const before = localStorage.getItem(SKEY);
+    const res = loadData();
+    expect(res.data).toBeNull();
+    expect(res.error).toMatch(/Goal/);
+    expect(localStorage.getItem(SKEY)).toBe(before);
+  });
+
+  it('requires schemaVersion 4 payloads to keep goals as an array', () => {
+    expect(() => validate({ ...data(), goals: { work: 3 } as unknown as AppData['goals'] })).toThrow(/array/);
+  });
+
+  it('drops a sub link that has no category behind it', () => {
+    const res = validate(data({ goals: [{ ...goal, act: null, sub: 's1' }] }));
+    expect(res.goals[0]?.act).toBeNull();
+    expect('sub' in (res.goals[0] ?? {})).toBe(false);
   });
 });
 

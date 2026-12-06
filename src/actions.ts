@@ -1,16 +1,16 @@
 import { ACT0, D0, D1, PX, SW, UNCAT } from './constants';
 import { dkey, fmt, hm, nowMin, shift, toMin, TODAY } from './dates';
-import { clearSubEntries, countEntries, liveBlock, mkBlock, moveSubEntries, place, reorderActs, trashToUncat } from './logic';
+import { clearSubEntries, countEntries, dropGoalSub, liveBlock, mkBlock, moveSubEntries, place, reorderActs, trashToUncat } from './logic';
 import { actOf, state } from './state';
 import { collect, makeBackup, parseBackup, saveData, DataError } from './storage';
 import { openSheet, render, switchView, toast } from './ui';
 
-import type { Block, CatSheet } from './types';
+import type { Block, CatSheet, Goal, GoalPeriod } from './types';
 
 /** Every value a [data-a] element can carry. */
 type Action =
   | 'backdrop' | 'tab'
-  | 'calmode' | 'calprev' | 'calnext' | 'calnow' | 'calday'
+  | 'calprev' | 'calnext' | 'calnow' | 'calday'
   | 'prev' | 'next' | 'goto'
   | 'popen' | 'pclose' | 'rmode' | 'psec' | 'pyear' | 'pmode'
   | 'pgomonth' | 'pmonthback' | 'pgoweek' | 'pweekback' | 'pcapply' | 'pper'
@@ -21,7 +21,10 @@ type Action =
   | 'close' | 'clclose' | 'clsave'
   | 'expdata' | 'resetall'
   | 'cats' | 'catsback' | 'cnew' | 'catx' | 'cedit' | 'snew' | 'sedit'
-  | 'csclose' | 'cssave' | 'csarch' | 'csdel' | 'csmove' | 'csicon' | 'cscolor' | 'csicopen' | 'cscopen';
+  | 'csclose' | 'cssave' | 'csarch' | 'csdel' | 'csmove' | 'csicon' | 'cscolor' | 'csicopen' | 'cscopen'
+  | 'gtoggle' | 'gadd' | 'gsedit' | 'gper'
+  | 'gsclose' | 'gssave' | 'gsdel' | 'gsperiod' | 'gsact' | 'gssub'
+  | 'gsicon' | 'gscolor' | 'gsicopen' | 'gscopen';
 
 interface Ctx {
   v: string | null;
@@ -104,21 +107,21 @@ const ACTIONS: Record<Action, Handler> = {
   tab: ({ v }) => {
     if (!v || state.tab === v) return;
     state.tab = v as typeof state.tab;
-    // Leave the categories drill-down and any editor behind.
+    // Leave the categories drill-down, any editor and the goal editor behind.
     state.cats = false;
     state.catOpen = null;
     state.cs = null;
+    state.gs = null;
     switchView();
   },
-  calmode: ({ v }) => { if (v === 'month' || v === 'year') { state.calMode = v; render(); } },
   calprev: () => {
-    if (state.calMode === 'month') { state.calM--; if (state.calM < 0) { state.calM = 11; state.calY--; } }
-    else state.calY--;
+    state.calM--;
+    if (state.calM < 0) { state.calM = 11; state.calY--; }
     render();
   },
   calnext: () => {
-    if (state.calMode === 'month') { state.calM++; if (state.calM > 11) { state.calM = 0; state.calY++; } }
-    else state.calY++;
+    state.calM++;
+    if (state.calM > 11) { state.calM = 0; state.calY++; }
     render();
   },
   calnow: () => {
@@ -363,7 +366,7 @@ const ACTIONS: Record<Action, Handler> = {
     state.blocks = [];
     state.notes = {};
     state.closed = {};
-    state.goals = {};
+    state.goals = [];
     state.timers = {};
     state.pomodoro = null;
     state.acts = ACT0.map(a => ({ ...a }));
@@ -446,6 +449,8 @@ const ACTIONS: Record<Action, Handler> = {
           from.subs = from.subs.filter(x => x.id !== s.id);
           parent.subs.push(s);
           state.blocks = moveSubEntries(state.blocks, s.id, from.id, parent.id);
+          // Goals tracking the moved sub follow it to the new parent.
+          state.goals = state.goals.map(g => (g.sub === s.id ? { ...g, act: parent.id } : g));
         }
       } else {
         parent.subs.push({ id: 's' + Date.now(), n: title, i: cs.icon, arch: cs.arch });
@@ -464,7 +469,8 @@ const ACTIONS: Record<Action, Handler> = {
       const n = countEntries(state.blocks, cs.id);
       if (!confirm(`Delete "${a.n}"? Its ${n} ${n === 1 ? 'entry' : 'entries'} move to Uncategorised.`)) return;
       state.blocks = trashToUncat(state.blocks, cs.id);
-      delete state.goals[cs.id];
+      // Goals tracking the trashed category follow its entries to Uncategorised.
+      state.goals = state.goals.map(g => (g.act === cs.id ? dropGoalSub({ ...g, act: UNCAT }) : g));
       if (state.timers[cs.id]) {
         const timers = { ...state.timers };
         delete timers[cs.id];
@@ -482,10 +488,84 @@ const ACTIONS: Record<Action, Handler> = {
       const n = countEntries(state.blocks, from.id, s.id);
       if (!confirm(`Delete "${s.n}"? Its ${n} ${n === 1 ? 'entry stays' : 'entries stay'} in "${from.n}".`)) return;
       state.blocks = clearSubEntries(state.blocks, s.id);
+      // Goals tracking the deleted sub keep tracking the whole parent.
+      state.goals = state.goals.map(g => (g.sub === s.id ? dropGoalSub(g) : g));
       from.subs = from.subs.filter(x => x.id !== s.id);
       toast(`${s.n} deleted`);
     }
     state.cs = null;
+    render();
+  },
+
+  /* ---------- goals ---------- */
+  gtoggle: () => { state.gopen = !state.gopen; render(); },
+  gadd: () => {
+    state.gs = {
+      id: null, title: '', icon: 'target', color: SW[0] ?? '#3B7BF6',
+      act: state.acts.find(a => !a.arch)?.id ?? null, sub: null,
+      period: 'week', limit: '1', iconOpen: false, colorOpen: false
+    };
+    state.animSheet = true;
+    render();
+  },
+  gsedit: ({ id }) => {
+    const g = state.goals.find(x => x.id === id);
+    if (!g) return;
+    state.gs = {
+      id: g.id, title: g.n, icon: g.i, color: g.c, act: g.act, sub: g.sub ?? null,
+      period: g.period, limit: String(g.limit), iconOpen: false, colorOpen: false
+    };
+    state.animSheet = true;
+    render();
+  },
+  gper: ({ v }) => {
+    if (!v) return;
+    const sel = state.gsel;
+    if (v.startsWith('d:')) sel.day = v.slice(2);
+    else if (v.startsWith('w:')) sel.week = v.slice(2);
+    else if (v.startsWith('m:')) { const { y, m } = ym(v.slice(2)); sel.month = { y, m }; }
+    else if (v.startsWith('y:')) sel.year = num(v.slice(2));
+    render();
+  },
+
+  /* ---------- goal editor sheet ---------- */
+  gsclose: () => { state.gs = null; render(); },
+  gsicopen: () => { if (state.gs) { state.gs.iconOpen = !state.gs.iconOpen; render(); } },
+  gscopen: () => { if (state.gs) { state.gs.colorOpen = !state.gs.colorOpen; render(); } },
+  gsicon: ({ v }) => { if (state.gs && v) { state.gs.icon = v; render(); } },
+  gscolor: ({ v }) => { if (state.gs && v) { state.gs.color = v; state.gs.colorOpen = false; render(); } },
+  // An empty id means "All categories"; picking a category resets its sub.
+  gsact: ({ id }) => { if (state.gs) { state.gs.act = id || null; state.gs.sub = null; render(); } },
+  gssub: ({ id }) => { if (state.gs) { state.gs.sub = id || null; render(); } },
+  gsperiod: ({ v }) => {
+    if (state.gs && (v === 'day' || v === 'week' || v === 'month' || v === 'year')) {
+      state.gs.period = v as GoalPeriod;
+      render();
+    }
+  },
+  gssave: () => {
+    const gs = state.gs;
+    if (!gs) return;
+    const title = gs.title.trim();
+    if (!title) { toast('Enter a name'); return; }
+    const limit = Number(gs.limit);
+    if (!Number.isFinite(limit) || limit <= 0) { toast('Enter a limit in hours'); return; }
+    const g: Goal = { id: gs.id ?? 'g' + Date.now(), n: title, i: gs.icon, c: gs.color, act: gs.act, period: gs.period, limit };
+    if (gs.act && gs.sub) g.sub = gs.sub;
+    state.goals = gs.id ? state.goals.map(x => (x.id === gs.id ? g : x)) : [...state.goals, g];
+    state.gs = null;
+    toast('Saved');
+    render();
+  },
+  gsdel: () => {
+    const gs = state.gs;
+    if (!gs?.id) return;
+    const g = state.goals.find(x => x.id === gs.id);
+    if (!g) { state.gs = null; render(); return; }
+    if (!confirm(`Delete "${g.n}"?`)) return;
+    state.goals = state.goals.filter(x => x.id !== gs.id);
+    state.gs = null;
+    toast(`${g.n} deleted`);
     render();
   }
 };
@@ -581,12 +661,21 @@ export function initActions(app: HTMLElement): void {
     const el = e.target as HTMLInputElement | HTMLTextAreaElement;
     if (el.id === 'sh-name' && state.sheet) state.sheet.name = el.value;
     else if (el.id === 'cs-title' && state.cs) state.cs.title = el.value;
+    else if (el.id === 'gs-title' && state.gs) state.gs.title = el.value;
+    else if (el.id === 'gs-limit' && state.gs) state.gs.limit = el.value;
     else if (el.id === 'cs-color') {
       // Live preview without render(): rebuilding the DOM would close the
       // open native color dialog.
       if (state.cs) state.cs.color = el.value;
       const dot = document.getElementById('cs-dot');
       const sw = document.getElementById('cs-color-sw');
+      if (dot instanceof HTMLElement) dot.style.setProperty('--c', el.value);
+      if (sw instanceof HTMLElement) sw.style.setProperty('--c', el.value);
+    } else if (el.id === 'gs-color') {
+      // Same live-preview trick as cs-color above.
+      if (state.gs) state.gs.color = el.value;
+      const dot = document.getElementById('gs-dot');
+      const sw = document.getElementById('gs-color-sw');
       if (dot instanceof HTMLElement) dot.style.setProperty('--c', el.value);
       if (sw instanceof HTMLElement) sw.style.setProperty('--c', el.value);
     }
@@ -602,6 +691,7 @@ export function initActions(app: HTMLElement): void {
       return;
     }
     if (id === 'cs-color' && state.cs) { state.cs.color = v; state.cs.colorOpen = false; render(); return; }
+    if (id === 'gs-color' && state.gs) { state.gs.color = v; state.gs.colorOpen = false; render(); return; }
     if (id === 'sh-start' && v && state.sheet) {
       state.sheet.start = toMin(v);
       // Auto-adjust End when it no longer follows Start, but do it in place:

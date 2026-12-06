@@ -1,6 +1,6 @@
 import { D0, D1, UNCAT } from './constants';
 import { daysBetween, lastDays, shift, TODAY, weekStartOf, dkey, pad } from './dates';
-import type { Block, DonutItem, Period, StatsResult, Timer, Track } from './types';
+import type { Block, DonutItem, Goal, GoalPeriod, GoalSel, Period, StatsResult, Timer, Track } from './types';
 
 let counter = 0;
 
@@ -168,6 +168,89 @@ export const periodDays = (blocks: Block[], p: Period): string[] => {
   const ds = [...new Set(blocks.map(b => b.day))].sort();
   const first = ds[0];
   return first && ds.length ? daysBetween(first, ds[ds.length - 1] ?? first) : [];
+};
+
+/* ---------- goals (pure) ---------- */
+
+/** Copy of a goal without its subcategory reference. */
+export const dropGoalSub = (g: Goal): Goal => ({
+  id: g.id, n: g.n, i: g.i, c: g.c, act: g.act, period: g.period, limit: g.limit
+});
+
+/** The Report period matching a goals list selection. */
+export const goalPeriod = (sel: GoalSel, period: GoalPeriod): Period =>
+  period === 'day' ? { t: 'day', day: sel.day }
+  : period === 'week' ? { t: 'week', day: sel.week }
+  : period === 'month' ? { t: 'month', y: sel.month.y, m: sel.month.m }
+  : { t: 'year', y: sel.year };
+
+/** Days of the period selected in a goals list. */
+export const goalRange = (sel: GoalSel, period: GoalPeriod): string[] =>
+  periodDays([], goalPeriod(sel, period));
+
+/**
+ * Minutes logged for a goal's target over `days`: actual entries only,
+ * including live recordings. `act: null` tracks every category; a sub
+ * goal ignores live recordings because they carry no subcategory yet.
+ */
+export const goalLogged = (
+  blocks: Block[],
+  timers: Record<string, Timer>,
+  days: string[],
+  g: Goal
+): number => {
+  const set = new Set(days);
+  let m = 0;
+  for (const b of blocks) {
+    if (b.track !== 'actual' || !set.has(b.day)) continue;
+    if (g.act !== null && b.act !== g.act) continue;
+    if (g.sub && b.sub !== g.sub) continue;
+    m += b.end - b.start;
+  }
+  if (g.sub) return m;
+  const minNow = minuteOfDay();
+  for (const k in timers) {
+    const t = timers[k];
+    if (!t || !set.has(t.day)) continue;
+    if (g.act !== null && t.act !== g.act) continue;
+    const lb = liveBlock(t, minNow);
+    m += lb.end - lb.start;
+  }
+  return m;
+};
+
+/** Progress of one goal against its selected period. */
+export interface GoalProgress {
+  /** Minutes logged so far. */
+  logged: number;
+  /** Limit in minutes. */
+  limit: number;
+  /** logged/limit capped at 1 — the bar fill. */
+  fill: number;
+  /** Fraction of the period already elapsed, or null outside the current period. */
+  tick: number | null;
+  /** Logged more than the limit allows. */
+  over: boolean;
+}
+
+export const goalProgress = (
+  g: Goal,
+  sel: GoalSel,
+  blocks: Block[],
+  timers: Record<string, Timer>
+): GoalProgress => {
+  const days = goalRange(sel, g.period);
+  const logged = goalLogged(blocks, timers, days, g);
+  const limit = Math.round(g.limit * 60);
+  const idx = days.indexOf(TODAY());
+  const tick = idx >= 0 ? (idx + minuteOfDay() / 1440) / days.length : null;
+  return {
+    logged,
+    limit,
+    fill: limit > 0 ? Math.min(1, logged / limit) : 0,
+    tick,
+    over: logged > limit
+  };
 };
 
 /* ---------- category helpers (pure) ---------- */

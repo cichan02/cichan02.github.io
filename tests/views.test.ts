@@ -1,11 +1,14 @@
 import { describe, expect, it, beforeEach } from 'vitest';
 import { settingsView } from '../src/views/settings';
-import { sheetView, catEditSheet } from '../src/views/sheets';
+import { sheetView, catEditSheet, goalSheet } from '../src/views/sheets';
 import { reviewView } from '../src/views/report';
 import { recordCard, todayView } from '../src/views/today';
-import { TODAY } from '../src/dates';
+import { calendarView } from '../src/views/calendar';
+import { goalsSection } from '../src/views/goals';
+import { TODAY, weekStartOf } from '../src/dates';
 import { state } from '../src/state';
 import { SW } from '../src/constants';
+import type { Goal, GoalSel, GoalSheet } from '../src/types';
 
 describe('settings main screen', () => {
   it('shows the categories drill-down and backup rows', () => {
@@ -300,5 +303,167 @@ describe('review compare donut wrapper', () => {
     expect(html).toMatch(/<div class="pie"><svg/);
     // mode pill icons are real SVG markup, not escaped path soup
     expect(html).not.toContain('&lt;path');
+  });
+});
+
+describe('plan tab without year mode', () => {
+  beforeEach(() => {
+    state.calY = new Date().getFullYear();
+    state.calM = new Date().getMonth();
+    state.blocks = [];
+    state.goals = [];
+    state.gopen = true;
+    state.timers = {};
+  });
+
+  it('renders the month grid and no year toggle', () => {
+    const html = calendarView();
+    expect(html).toContain('class="mcal"');
+    expect(html).not.toContain('data-a="calmode"');
+    expect(html).not.toContain('data-a="calprev" data-'); // nav buttons stay, mode pills gone
+    expect(html).toContain('data-a="calprev"');
+    expect(html).toContain('data-a="calnext"');
+  });
+
+  it('shows the goals header with toggle and add actions', () => {
+    const html = calendarView();
+    expect(html).toContain('data-a="gtoggle"');
+    expect(html).toContain('data-a="gadd"');
+  });
+});
+
+describe('goals section', () => {
+  const goal = (over: Partial<Goal>): Goal =>
+    ({ id: 'g1', n: 'Deep work', i: 'target', c: '#3B7BF6', act: 'work', period: 'week', limit: 4, ...over });
+  const SEL: GoalSel = {
+    day: TODAY(),
+    week: weekStartOf(TODAY()),
+    month: { y: new Date().getFullYear(), m: new Date().getMonth() },
+    year: new Date().getFullYear()
+  };
+
+  beforeEach(() => {
+    state.goals = [];
+    state.gopen = true;
+    state.gsel = SEL;
+    state.blocks = [];
+    state.timers = {};
+  });
+
+  it('empty state invites to add the first goal', () => {
+    expect(goalsSection()).toContain('No goals yet');
+  });
+
+  it('collapsed section hides every list', () => {
+    state.gopen = false;
+    state.goals = [goal({})];
+    const html = goalsSection();
+    expect(html).not.toContain('data-a="gper"');
+    expect(html).not.toContain('data-a="gsedit"');
+  });
+
+  it('stacks one chips row and one card per mode that has goals', () => {
+    state.goals = [goal({ id: 'd1', period: 'day', n: 'Daily walk' }), goal({ id: 'w1', period: 'week', n: 'Deep work' })];
+    const html = goalsSection();
+    expect(html.match(/class="gsec"/g)).toHaveLength(2);
+    expect(html).toContain('data-a="gper"');
+    expect(html).toContain('Daily walk');
+    expect(html).toContain('Deep work');
+    // each goal is editable from its row
+    expect(html).toContain('data-a="gsedit" data-id="d1"');
+    expect(html).toContain('data-a="gsedit" data-id="w1"');
+  });
+
+  it('a goal shows only in the list of its own period', () => {
+    state.goals = [goal({ id: 'm1', period: 'month', n: 'Monthly reading' })];
+    const html = goalsSection();
+    expect(html).toContain('Monthly reading');
+    // only the month chips row exists
+    expect(html).toMatch(/data-a="gper" data-v="m:/);
+    expect(html).not.toMatch(/data-a="gper" data-v="d:/);
+  });
+
+  it('rows show logged vs limit hours and mark over-limit in red', () => {
+    state.goals = [goal({ id: 'd1', period: 'day', limit: 1 })];
+    state.blocks = [{ id: 'a1', track: 'actual', day: TODAY(), start: 480, end: 600, act: 'work' }]; // 2 h
+    const html = goalsSection();
+    expect(html).toContain('2 h');
+    expect(html).toContain('/ 1 h');
+    expect(html).toMatch(/class="gv over"/);
+    expect(html).toMatch(/bar" style="--c:var\(--bad\)"/);
+    // today's period carries the elapsed-fraction tick
+    expect(html).toMatch(/<b style="left:calc\(/);
+  });
+
+  it('rows with nothing logged are greyed out', () => {
+    state.goals = [goal({ id: 'w1' })];
+    const html = goalsSection();
+    expect(html).toMatch(/class="gv zero"/);
+    expect(html).toMatch(/<b>0<\/b> \/ 4 h/);
+    // no red, no over
+    expect(html).not.toMatch(/class="gv over"/);
+  });
+});
+
+describe('goal editor sheet', () => {
+  const gs = (over: Partial<GoalSheet> = {}): void => {
+    state.gs = {
+      id: null, title: '', icon: 'target', color: '#3B7BF6', act: null, sub: null,
+      period: 'week', limit: '1', iconOpen: false, colorOpen: false, ...over
+    };
+  };
+
+  beforeEach(() => {
+    state.acts = [
+      { id: 'work', n: 'Work', c: '#3B7BF6', i: 'work', arch: false, subs: [] },
+      { id: 'food', n: 'Meals', c: '#E26FA6', i: 'food', arch: false, subs: [{ id: 's1', n: 'Snacks', i: 'cart', arch: false }] }
+    ];
+    state.gs = null;
+  });
+
+  it('has title, icon, colour, category, period and limit controls', () => {
+    gs({ title: 'Deep work' });
+    const html = goalSheet(false);
+    expect(html).toContain('id="gs-title"');
+    expect(html).toContain('data-a="gsicopen"');
+    expect(html).toContain('data-a="gscopen"');
+    expect(html).toContain('data-a="gsperiod"');
+    expect(html).toContain('id="gs-limit"');
+    expect(html).toContain('All categories');
+    expect(html).toContain('Work');
+    expect(html).not.toContain('data-a="gsdel"'); // create mode has no delete
+  });
+
+  it('save stays disabled until the title is set', () => {
+    gs({});
+    expect(goalSheet(false)).toMatch(/class="ib csv off"/);
+    gs({ title: 'X' });
+    expect(goalSheet(false)).toMatch(/class="ib csv"/);
+    expect(goalSheet(false)).not.toMatch(/class="ib csv off"/);
+  });
+
+  it('a category with subs offers the whole-category chip and its subs', () => {
+    gs({ act: 'food' });
+    const html = goalSheet(false);
+    expect(html).toContain('Whole category');
+    expect(html).toContain('data-a="gssub" data-id="s1"');
+    expect(html).toMatch(/class="chip on" style="--c:#E26FA6" data-a="gsact" data-id="food"/);
+  });
+
+  it('all-categories goal has no subcategory picker', () => {
+    gs({ act: null });
+    const html = goalSheet(false);
+    expect(html).toMatch(/class="chip on" style="--c:#8E96A3" data-a="gsact"/);
+    expect(html).not.toContain('Whole category');
+    expect(html).not.toContain('data-a="gssub"');
+  });
+
+  it('edit mode shows the delete button and the tracked target', () => {
+    gs({ id: 'g1', title: 'Deep work', act: 'food', sub: 's1' });
+    const html = goalSheet(false);
+    expect(html).toContain('data-a="gsdel"');
+    expect(html).toContain('Tracks Snacks');
+    gs({ id: 'g1', title: 'Everything', act: null });
+    expect(goalSheet(false)).toContain('Tracks every category');
   });
 });

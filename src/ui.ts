@@ -9,13 +9,13 @@ import { todayView } from './views/today';
 import { calendarView } from './views/calendar';
 import { reviewView } from './views/report';
 import { settingsView } from './views/settings';
-import { closeView, periodSheet, sheetView, catEditSheet } from './views/sheets';
+import { closeView, periodSheet, sheetView, catEditSheet, goalSheet } from './views/sheets';
 
 const appEl = document.getElementById('app');
 if (!appEl) throw new Error('#app element missing');
 const app: HTMLElement = appEl;
 
-const TABS: Array<[Tab, string]> = [['today', 'Today'], ['calendar', 'Plan'], ['report', 'Report'], ['settings', 'Settings']];
+const TABS: Array<[Tab, string]> = [['today', 'Today'], ['report', 'Report'], ['calendar', 'Plan'], ['settings', 'Settings']];
 
 /** Full-screen card shown when stored data failed validation. */
 function corruptedView(): string {
@@ -58,14 +58,15 @@ export function render(): void {
     (state.closing ? closeView(as) : '') +
     (state.psheet ? periodSheet() : '') +
     (state.cs ? catEditSheet(as) : '') +
+    (state.gs ? goalSheet(as) : '') +
     (state.toast ? `<div class="toast" role="status">${esc(state.toast)}</div>` : '');
 
   scheduleSave(collect(state));
   state.pop = null;
 
-  // Keep the selected chip centered in its horizontal scroll row
-  // (Report quick periods, pomodoro category picker).
-  centerChip(document.querySelector('.qrow .qp.on'));
+  // Keep every selected chip centered in its horizontal scroll row
+  // (Report quick periods, goals period chips, pomodoro category picker).
+  document.querySelectorAll('.qrow .qp.on').forEach(el => centerChip(el));
   centerChip(document.querySelector('#pomchips .chip.on'));
   const t = document.getElementById('tl');
   if (t) {

@@ -77,8 +77,37 @@ export interface SheetEntry {
   planId: string | null;
 }
 
-export interface GoalMap {
-  [actId: string]: number;
+/** Goals list kind: which period a goal repeats over. */
+export type GoalPeriod = 'day' | 'week' | 'month' | 'year';
+
+/**
+ * A time goal: `limit` hours to log per period for one category, one
+ * subcategory, or every category (`act: null`).
+ */
+export interface Goal {
+  id: string;
+  n: string;
+  i: string;
+  c: string;
+  /** Tracked category id, or null to track all categories. */
+  act: string | null;
+  /** Optional subcategory of `act`; only set when `act` is a category. */
+  sub?: string;
+  period: GoalPeriod;
+  /** Limit in hours per period. */
+  limit: number;
+}
+
+/** Selected period for each goals list on the Plan tab. */
+export interface GoalSel {
+  /** Day key for the day list. */
+  day: string;
+  /** Week-start (Monday) key for the week list. */
+  week: string;
+  /** Month for the month list. */
+  month: { y: number; m: number };
+  /** Year for the year list. */
+  year: number;
 }
 
 export interface NoteMap {
@@ -99,7 +128,7 @@ export interface AppData {
   blocks: Block[];
   notes: NoteMap;
   closed: Record<string, boolean>;
-  goals: GoalMap;
+  goals: Goal[];
   /** Per-activity stopwatch recordings, keyed by activity id. */
   timers: Record<string, Timer>;
   /** Running pomodoro countdown, if any. */
@@ -122,6 +151,23 @@ export interface CatSheet {
   /** Parent kind only; subcategories inherit the parent's color. */
   color: string;
   arch: boolean;
+  iconOpen: boolean;
+  colorOpen: boolean;
+}
+
+/** Mutable fields of the goal editor sheet (create or edit). */
+export interface GoalSheet {
+  /** Goal id in edit mode; null in create mode. */
+  id: string | null;
+  title: string;
+  icon: string;
+  color: string;
+  /** Tracked category id, or null for all categories. */
+  act: string | null;
+  sub: string | null;
+  period: GoalPeriod;
+  /** Raw input value in hours; parsed on save. */
+  limit: string;
   iconOpen: boolean;
   colorOpen: boolean;
 }
@@ -158,9 +204,14 @@ export interface State extends Omit<AppData, 'schemaVersion'> {
   animView: boolean;
   animSheet: boolean;
   pop: string | null;
-  calMode: 'month' | 'year';
   calY: number;
   calM: number;
+  /** Plan tab: the goals section is expanded. */
+  gopen: boolean;
+  /** Selected period chip of each goals list. */
+  gsel: GoalSel;
+  /** Goal editor sheet. */
+  gs: GoalSheet | null;
   /** Set when stored data failed validation and must not be overwritten. */
   corrupted: string | null;
 }

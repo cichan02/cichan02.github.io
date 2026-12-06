@@ -1,4 +1,3 @@
-import type { Activity } from './types';
 import { esc } from './util';
 
 /** Filled "Modern Full" 24x24 icon glyphs by key. */
@@ -17,6 +16,10 @@ const IC: Record<string, string> = {
   cart: '<path d="M7 18c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zM1 2v2h2l3.6 7.59-1.35 2.45c-.16.28-.25.61-.25.96 0 1.1.9 2 2 2h12v-2H7.42c-.14 0-.25-.11-.25-.25l.03-.12.9-1.63h7.45c.75 0 1.41-.41 1.75-1.03l3.58-6.49c.08-.14.12-.31.12-.48 0-.55-.45-1-1-1H5.21l-.94-2H1zm16 16c-1.1 0-1.99.9-1.99 2s.89 2 1.99 2 2-.9 2-2-.9-2-2-2z"/>',
   star: '<path d="M12 2.8l2.8 5.7 6.3.9-4.55 4.45 1.1 6.3L12 17l-5.65 3.15 1.1-6.3L2.9 9.4l6.3-.9z"/>',
   leaf: '<path d="M20.5 3.5C9 3.5 4.5 10.5 4.5 19c0 .55.45 1 1 1 8.5 0 15.5-4.5 15-16.5z"/>',
+  // Dartboard: two stroked rings and a filled centre (default goal icon).
+  target: '<circle cx="12" cy="12" r="8.2" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="12" cy="12" r="1.3"/>',
+  // Crown: three spikes over a base bar (the "all categories" marker).
+  crown: '<path d="M3.6 8.2 8 11.2l4-5.4 4 5.4 4.4-3-1.5 8.6H5.1z"/><path d="M5 18.2h14v2.2H5z"/>',
   // "No category": dashed circle.
   uncat: '<circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="4 3.3"/>'
 };
@@ -29,7 +32,8 @@ const stripPack = (k: string): string => (k.startsWith('full:') ? k.slice(5) : k
 const icon = (k: string, extra = ''): string =>
   `<svg viewBox="0 0 24 24" fill="currentColor" ${extra}>${IC[stripPack(k)] ?? IC['star']}</svg>`;
 
-export const ico = (a: Activity, cls = ''): string =>
+/** Icon badge from anything carrying a colour and an icon key (activities, goals). */
+export const ico = (a: { c: string; i: string }, cls = ''): string =>
   `<span class="ico ${cls}" style="--c:${a.c}">${icon(a.i)}</span>`;
 
 const TABI: Record<string, string> = {

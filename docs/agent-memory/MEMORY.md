@@ -8,7 +8,7 @@ Mutable (edit, overwrite, prune and etc.). Keep entries short and actionable.
   - Rendering: `ui.ts` render() re-renders #app.innerHTML; event delegation via
     `data-a` attributes handled by exhaustive ACTIONS table in `actions.ts`.
   - State: single mutable object in `state.ts`; persistence `storage.ts`
-    (schema v3, key `doubleDay_v2`, strict validate() → DataError, never
+    (schema v4, key `doubleDay_v2`, strict validate() → DataError, never
     overwrite corrupted store; debounced save; nested versioned backups).
   - Pure logic in `logic.ts` (place() overlap trim/split, stats/ovAct,
     periodDays, category helpers). Views in `src/views/` (today, calendar,
@@ -19,3 +19,8 @@ Mutable (edit, overwrite, prune and etc.). Keep entries short and actionable.
     report periods memorized.
   - Tests: vitest + happy-dom in tests/ (logic, storage, views).
     CI: GitHub Actions deploys to Pages on push to master (npm test + build).
+- [2026-12-06] Goals feature: `Goal {id,n,i,c,act|null,sub?,period,limit}`
+  (act null = all categories). Plan tab = month calendar + stacked goals
+  lists (day/week/month/year, each with its own chips + card in
+  `views/goals.ts`); editor sheet in `views/sheets.ts` goalSheet(). Year
+  calendar mode removed; tabs order Today·Report·Plan·Settings.

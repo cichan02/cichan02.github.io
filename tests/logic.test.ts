@@ -1,9 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { daysBetween, fmt, parseKey, shift, toMin, weekStartOf, lastDays, hm } from '../src/dates';
-import { getBlocks, liveBlock, mkBlock, periodDays, place, stats, countEntries, trashToUncat, clearSubEntries, moveSubEntries, reorderActs } from '../src/logic';
+import { getBlocks, liveBlock, mkBlock, periodDays, place, stats, countEntries, trashToUncat, clearSubEntries, moveSubEntries, reorderActs, goalLogged, goalProgress, goalRange } from '../src/logic';
 import { icon, iconKeys } from '../src/icons';
 import { D0 } from '../src/constants';
-import type { Block, Period } from '../src/types';
+import type { Block, Goal, GoalSel, Period } from '../src/types';
 
 const blk = (over: Partial<Block> & Pick<Block, 'id' | 'track' | 'day' | 'start' | 'end' | 'act'>): Block => over;
 
@@ -293,5 +293,78 @@ describe('category helpers', () => {
     expect(reorderActs(acts, 'a', 'a')).toBeNull();
     expect(reorderActs(acts, 'x', 'a')).toBeNull();
     expect(acts.map(x => x.id)).toEqual(['a', 'b', 'c']);
+  });
+});
+
+describe('goals', () => {
+  const goal = (over: Partial<Goal> = {}): Goal =>
+    ({ id: 'g1', n: 'Deep work', i: 'target', c: '#3B7BF6', act: 'work', period: 'week', limit: 4, ...over });
+
+  // 2026-01-05 is a Monday
+  const SEL: GoalSel = { day: '2026-01-05', week: '2026-01-05', month: { y: 2026, m: 0 }, year: 2026 };
+
+  it('goalRange covers day, week, month and year', () => {
+    expect(goalRange(SEL, 'day')).toEqual(['2026-01-05']);
+    expect(goalRange(SEL, 'week')).toEqual(['2026-01-05', '2026-01-06', '2026-01-07', '2026-01-08', '2026-01-09', '2026-01-10', '2026-01-11']);
+    expect(goalRange(SEL, 'month')).toHaveLength(31);
+    expect(goalRange(SEL, 'month')[0]).toBe('2026-01-01');
+    expect(goalRange(SEL, 'year')).toHaveLength(365);
+  });
+
+  it('goalLogged sums actual minutes for all, category and sub targets', () => {
+    const blocks = [
+      ACTUAL('a1', 480, 540, 'work'),                    // 60 in-range work
+      ACTUAL('a2', 600, 660, 'work', '2026-01-06'),      // 60 in-range work, next day
+      PLAN('p1', 480, 600, 'work'),                      // plan never counts
+      ACTUAL('a3', 700, 760, 'other')                    // other category
+    ];
+    const days = ['2026-01-05', '2026-01-06'];
+    expect(goalLogged(blocks, {}, days, goal())).toBe(120);
+    expect(goalLogged(blocks, {}, days, goal({ act: null }))).toBe(180);
+    expect(goalLogged(blocks, {}, days, goal({ act: 'other' }))).toBe(60);
+    const withSub = [...blocks, blk({ id: 'a4', track: 'actual', day: '2026-01-05', start: 480, end: 530, act: 'work', sub: 's1' })];
+    expect(goalLogged(withSub, {}, days, goal({ sub: 's1' }))).toBe(50);
+    expect(goalLogged(withSub, {}, days, goal({ sub: 's2' }))).toBe(0);
+  });
+
+  it('goalLogged counts a live recording, except for sub goals', () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(new Date(2026, 0, 5, 12, 0)); // 12:00 → live 600..720 = 120 min
+      const timers = { work: { act: 'work', day: '2026-01-05', startMin: 600, startTs: 1 } };
+      expect(goalLogged([], timers, ['2026-01-05'], goal())).toBe(120);
+      expect(goalLogged([], timers, ['2026-01-05'], goal({ act: null }))).toBe(120);
+      expect(goalLogged([], timers, ['2026-01-05'], goal({ act: 'other' }))).toBe(0);
+      expect(goalLogged([], timers, ['2026-01-05'], goal({ sub: 's1' }))).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('goalProgress computes fill and over; tick only inside the current period', () => {
+    const blocks = [ACTUAL('a1', 480, 720, 'work')]; // 240 min
+    const pr = goalProgress(goal({ limit: 4 }), SEL, blocks, {});
+    expect(pr.logged).toBe(240);
+    expect(pr.limit).toBe(240);
+    expect(pr.fill).toBe(1);
+    expect(pr.over).toBe(false);
+    expect(pr.tick).toBeNull(); // SEL periods are in January, real "today" is later
+    const over = goalProgress(goal({ limit: 1 }), SEL, blocks, {});
+    expect(over.over).toBe(true);
+    expect(over.fill).toBe(1);
+    const idle = goalProgress(goal({ limit: 4 }), SEL, [], {});
+    expect(idle.fill).toBe(0);
+    expect(idle.over).toBe(false);
+  });
+
+  it('tick marks the elapsed fraction of the current period', () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(new Date(2026, 0, 5, 12, 0)); // half of the day is gone
+      expect(goalProgress(goal({ period: 'day' }), SEL, [], {}).tick).toBeCloseTo(0.5);
+      expect(goalProgress(goal(), SEL, [], {}).tick).toBeCloseTo(0.5 / 7); // week Jan 5–11
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

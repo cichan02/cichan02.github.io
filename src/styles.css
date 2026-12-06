@@ -275,3 +275,23 @@ textarea{resize:vertical;min-height:64px}
 .tgl.on i{left:23px}
 .dngb{background:color-mix(in srgb,var(--bad) 12%,var(--card));color:var(--bad)}
 .dngb svg{width:18px;height:18px}
+
+/* goals (Plan tab, mockups 1, 7, 8) */
+.ghead{display:flex;align-items:center;gap:2px;margin:18px 4px 2px}
+.ghead b{font-size:20px;letter-spacing:-.01em}
+.gchv{border:0;background:none;display:grid;place-items:center;padding:6px;color:var(--ink)}
+.gchv svg{width:16px;height:16px}
+.gplus{border:0;background:none;display:grid;place-items:center;padding:6px;color:var(--acc)}
+.gplus svg{width:24px;height:24px}
+.gsec{margin-top:12px}
+.grow{display:block;width:100%;border:0;background:none;padding:10px 2px;font:inherit;color:var(--ink);text-align:left}
+.grow + .grow{border-top:1px solid var(--line)}
+.grow .gn{font-weight:700;font-size:16.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.grow .gv{flex:none;font-weight:600;white-space:nowrap;font-size:15px}
+.grow .gv b{font-weight:800}
+.grow .gv.over b{color:var(--bad)}
+.grow .gv.zero{color:var(--mute)}
+.grow .bar{display:block}
+.lim{display:flex;align-items:center;gap:8px}
+.lim input{flex:1;min-width:0}
+.lim .u{background:var(--soft);border-radius:12px;padding:10px 14px;font-weight:700}

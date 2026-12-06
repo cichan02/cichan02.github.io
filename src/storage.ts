@@ -1,11 +1,11 @@
-import type { Activity, AppData, BackupFile, Block, Period, Pomodoro, State, SubActivity, Timer, Track } from './types';
+import type { Activity, AppData, BackupFile, Block, Goal, Period, Pomodoro, State, SubActivity, Timer, Track } from './types';
 import { TODAY } from './dates';
 
 export const SKEY = 'doubleDay_v2';
 export const LEGACY_KEY = 'doubleDay_v1';
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 /** Payload versions accepted by validate() and upgraded to SCHEMA_VERSION. */
-const ACCEPTED_VERSIONS = [2, 3];
+const ACCEPTED_VERSIONS = [2, 3, 4];
 
 /** Data that failed validation — callers must show an error, not overwrite storage. */
 export class DataError extends Error {}
@@ -112,6 +112,29 @@ function validatePomodoro(raw: unknown): Pomodoro | null {  if (raw === null || 
   };
 }
 
+function validateGoal(raw: unknown): Goal {
+  if (!isObj(raw)) throw new DataError('Goal: expected an object');
+  if (typeof raw.id !== 'string' || typeof raw.n !== 'string' ||
+      typeof raw.i !== 'string' || typeof raw.c !== 'string') {
+    throw new DataError('Goal: missing id/name/color/icon');
+  }
+  if (raw.act !== null && raw.act !== undefined && typeof raw.act !== 'string') {
+    throw new DataError('Goal.act: expected a string or null');
+  }
+  const period = raw.period;
+  if (period !== 'day' && period !== 'week' && period !== 'month' && period !== 'year') {
+    throw new DataError(`Goal.period: unknown "${String(period)}"`);
+  }
+  if (typeof raw.limit !== 'number' || !Number.isFinite(raw.limit) || raw.limit <= 0) {
+    throw new DataError('Goal.limit: expected a positive number');
+  }
+  const act = typeof raw.act === 'string' ? raw.act : null;
+  const g: Goal = { id: raw.id, n: raw.n, c: raw.c, i: normIcon(raw.i), act, period, limit: raw.limit };
+  // A subcategory only makes sense together with its parent category.
+  if (act !== null && typeof raw.sub === 'string') g.sub = raw.sub;
+  return g;
+}
+
 /** Memorized Report period; absent in legacy payloads → weekly default. */
 function validatePeriod(raw: unknown): Period {
   if (raw === undefined || raw === null) return { t: 'week', day: TODAY() };
@@ -172,14 +195,12 @@ export function validate(raw: unknown): AppData {
       closed[k] = raw.closed[k] as boolean;
     }
   }
-  const goals: Record<string, number> = {};
-  if (raw.goals !== undefined) {
-    if (!isObj(raw.goals)) throw new DataError('goals: expected an object');
-    for (const k in raw.goals) {
-      const v = raw.goals[k];
-      if (typeof v !== 'number' || !Number.isFinite(v)) throw new DataError('goals: invalid entry');
-      goals[k] = v;
-    }
+  // Schema 4 stores goals as entities. Older payloads kept an unused
+  // {actId: hours} map — it never had a UI, so migration drops it.
+  let goals: Goal[] = [];
+  if (raw.schemaVersion === 4) {
+    if (!Array.isArray(raw.goals)) throw new DataError('goals: expected an array');
+    goals = raw.goals.map(validateGoal);
   }
   return {
     schemaVersion: SCHEMA_VERSION,
