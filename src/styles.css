@@ -94,10 +94,10 @@ h2{font-size:16px;margin:0 0 2px;font-weight:700}
   linear-gradient(var(--c),var(--c)) top right / 3px 100% no-repeat,
   color-mix(in srgb,var(--c) 13%,var(--card));opacity:1;color:var(--ink)}
 .blk.sk{opacity:1}
-.blk .xout{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:var(--ink);stroke-width:3;vector-effect:non-scaling-stroke;pointer-events:none}
 .blk.p .nm svg{color:var(--c)}
 .blk.a{background:var(--c);color:#fff}
-.blk.sk{opacity:1}
+/* crossed: strike the name only — the ✕ mark stays unstruck */
+.blk.sk .nm > span{text-decoration:line-through}
 .blk.live{box-shadow:0 0 0 2px var(--ink)}
 .blk.pop{animation:pop .3s cubic-bezier(.2,.9,.3,1.25)}
 @keyframes pop{from{transform:scale(.88);opacity:0}}

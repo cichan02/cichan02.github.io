@@ -174,17 +174,18 @@ describe('plan visual language', () => {
 
   it('marks: going dot, stick check, crossed cross — actual entries unmarked', () => {
     const html = todayView();
-    expect(html).toMatch(/<span>Work •<\/span>/);
-    expect(html).toMatch(/<span>Work ✓<\/span>/);
-    expect(html).toMatch(/<span>Work ✕<\/span>/);
-    expect(html).toMatch(/<span>Work<\/span>/); // actual has no mark
-    expect(html).not.toMatch(/<span>Work •<\/span><\/div><div class="tm">13:20/); // sanity: dot only on plan p1
+    // name span carries no mark; the mark follows it as bare text
+    expect(html).toMatch(/<span>Work<\/span> •</);
+    expect(html).toMatch(/<span>Work<\/span> ✓</);
+    expect(html).toMatch(/<span>Work<\/span> ✕</);
+    expect(html).toMatch(/<span>Work<\/span><\/div>/); // actual has no mark
   });
 
-  it('only the crossed entry carries the big cross overlay', () => {
+  it('no cross overlay; strikethrough hits the name span only', () => {
     const html = todayView();
-    expect(html.match(/class="xout"/g)).toHaveLength(1);
-    expect(html).toMatch(/class="blk p sk" data-a="edit" data-id="p3"[\s\S]*?class="xout"/);
+    expect(html).not.toContain('class="xout"');
+    // the ✕ mark sits outside the name span so CSS can strike the span only
+    expect(html).toMatch(/class="blk p sk" data-a="edit" data-id="p3"[\s\S]*?<span>Work<\/span> ✕<\/div>/);
   });
 });
 

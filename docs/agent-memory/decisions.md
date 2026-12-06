@@ -221,10 +221,21 @@ D-016 | 2026-12-07 | accepted | New plan visual language (supersedes D-009)
 Context: The user redefined the three plan states' looks completely.
 Decision: Still going = dashed outline, 80% opacity, ` •` dot mark; ✓ Stick
 (done) = NO outline (tint only), 45% opacity, ` ✓` mark; ✕ Crossed
-(skipped) = solid outline, 100% opacity, ` ✕` mark, plus a big ink cross
-(`.blk .xout` svg, non-scaling strokes) spanning the whole block. All text
-is normal ink everywhere — strikethrough is gone. Marks apply to plan-track
-blocks only; actual entries stay unmarked.
+(skipped) = solid outline, 100% opacity, ` ✕` mark. All text is normal ink
+— strikethrough is gone. Marks apply to plan-track blocks only; actual
+entries stay unmarked.
 Consequences: Done fades away, crossed shouts — opacity ladder 45/80/100.
 Class names (dn/sk) and style-control labels unchanged; only CSS meanings
 and marks moved. 118 tests green.
+
+D-017 | 2026-12-07 | accepted | Cross refinement (amends D-016)
+
+Context: The big ink cross overlay proved too heavy; and the earlier
+"no strikethrough anywhere" rule loses the classic cancelled look.
+Decision: Removed the `.xout` overlay. Crossed text is struck through again
+— but only the name: the name now lives in its own span (`.nm > span`) and
+the ` ✕` mark is bare text after it, so the CSS
+(`.blk.sk .nm > span{text-decoration:line-through}`) strikes the name while
+the mark stays unstruck. Opacities unchanged (45/80/100, going already 80%).
+Consequences: Crossed = solid box + struck name + clean ✕; no overlay
+element in the markup. 118 tests green.

@@ -17,10 +17,7 @@ function timeline(day: string): string {
       const mark = track === 'plan'
         ? (b.status === 'done' ? ' ✓' : b.status === 'skipped' ? ' ✕' : ' •')
         : '';
-      const xout = track === 'plan' && b.status === 'skipped'
-        ? '<svg class="xout" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0 100 100M0 100 100 0"/></svg>'
-        : '';
-      return `<button class="${cls}" data-a="edit" data-id="${b.id}" style="--c:${a.c};top:${top}px;height:${h}px"><div class="nm">${h >= 26 ? icon(sub ? sub.i : a.i) : ''}<span>${esc(blockName(b))}${mark}</span></div>${h > 38 ? `<div class="tm">${fmt(b.start)}–${fmtE(b.end)}</div>` : ''}${xout}</button>`;
+      return `<button class="${cls}" data-a="edit" data-id="${b.id}" style="--c:${a.c};top:${top}px;height:${h}px"><div class="nm">${h >= 26 ? icon(sub ? sub.i : a.i) : ''}<span>${esc(blockName(b))}</span>${mark}</div>${h > 38 ? `<div class="tm">${fmt(b.start)}–${fmtE(b.end)}</div>` : ''}</button>`;
     }).join('')}</div>`;
   let now = '';
   if (day === TODAY()) {
