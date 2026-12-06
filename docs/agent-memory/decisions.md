@@ -216,6 +216,22 @@ Consequences: Same period value may look different depending on render
 scope — none observed; all renders funnel through `afterRender()` so save
 and chip-centering stay uniform. 115 tests green.
 
+D-018 | 2026-12-07 | accepted | Tab-bar jump fixes (iOS)
+
+Context: The fixed bottom bar visibly "jumped" — for tab switches the old
+double-rAF workaround painted the old view snapped to the top for ~2 frames
+through the translucent glass; the keyboard viewport shift moved the bar
+while typing; scroll moved content under the 90% glass.
+Decision: (1) `switchView` swaps the view and resets the page scroll in the
+SAME rAF frame — the old content is never painted at the wrong offset; the
+double-rAF split is gone. (2) A `.solid` mask class makes the bar opaque
+(no blur) for ~320 ms around each swap. (3) `render()` omits the tab bar
+while any sheet is open (it sits behind the backdrop anyway) — no keyboard
+jump. (4) The permanent glass is heavier: 96% card over the blur.
+Consequences: The bar never shows moving content during switches or typing.
+Sheets opening/closing hide/show the bar; `closeWithAnim` restores it on
+close. No test changes — 118 green.
+
 D-016 | 2026-12-07 | accepted | New plan visual language (supersedes D-009)
 
 Context: The user redefined the three plan states' looks completely.
