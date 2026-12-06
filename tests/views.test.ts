@@ -206,7 +206,7 @@ describe('plan review actions inside the entry sheet', () => {
     expect(sheetView(false)).not.toContain('data-a="shstyle"');
   });
 
-  it('skipped plans are struck through again; done plans keep just the check', () => {
+  it('stick = solid outline, crossed = no outline, still going = dashed', () => {
     state.day = TODAY();
     state.blocks = [
       { id: 'p1', track: 'plan', day: TODAY(), start: 480, end: 540, act: 'work', status: 'done' },
@@ -214,8 +214,7 @@ describe('plan review actions inside the entry sheet', () => {
       { id: 'p3', track: 'plan', day: TODAY(), start: 700, end: 760, act: 'work' }
     ];
     const html = todayView();
-    expect(html).toMatch(/class="blk p" data-a="edit" data-id="p1"/);
-    expect(html).not.toMatch(/class="blk p dn"/);
+    expect(html).toMatch(/class="blk p dn" data-a="edit" data-id="p1"/);
     expect(html).toMatch(/class="blk p sk" data-a="edit" data-id="p2"/);
     expect(html).toMatch(/class="blk p" data-a="edit" data-id="p3"/);
   });

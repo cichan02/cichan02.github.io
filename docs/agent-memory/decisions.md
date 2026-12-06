@@ -96,3 +96,14 @@ render as before (dashed outline + ✓ only). The style control itself
 (✕ Crossed → Still going → ✓ Stick) is unchanged.
 Consequences: Plan rendering matches the pre-goals visuals again; only the
 style control in the sheet is new.
+
+D-009 | 2026-12-06 | accepted | Final plan styles: crossed = no border, still going = dashed, stick = solid (supersedes D-005–D-008)
+
+Context: Repeated corrections — the user's intended visual language is
+border-based, with strikethrough kept for crossed.
+Decision: Timeline plan rendering: crossed (skipped) = ✕ + strikethrough +
+dimmed + NO border line (`.blk.p.sk` = tint only); still going (no status) =
+dashed outline; stick (done) = ✓ + solid unbroken outline (`.blk.p.dn`).
+Consequences: All three states are distinguishable by border style and mark
+alone; no more strikethrough/border flip-flops — this closes the styling
+thread unless the user reopens it.

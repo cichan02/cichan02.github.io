@@ -89,6 +89,15 @@ h2{font-size:16px;margin:0 0 2px;font-weight:700}
   repeating-linear-gradient(180deg,var(--c) 0 7px,transparent 7px 14px) top left / 3px 100% no-repeat,
   repeating-linear-gradient(180deg,var(--c) 0 7px,transparent 7px 14px) top right / 3px 100% no-repeat,
   color-mix(in srgb,var(--c) 13%,var(--card));color:var(--ink)}
+/* done plan ("Stick"): same outline, but a solid unbroken line */
+.blk.p.dn{background:
+  linear-gradient(var(--c),var(--c)) top left / 100% 3px no-repeat,
+  linear-gradient(var(--c),var(--c)) bottom left / 100% 3px no-repeat,
+  linear-gradient(var(--c),var(--c)) top left / 3px 100% no-repeat,
+  linear-gradient(var(--c),var(--c)) top right / 3px 100% no-repeat,
+  color-mix(in srgb,var(--c) 13%,var(--card));color:var(--ink)}
+/* crossed plan: no border line at all, just the tint */
+.blk.p.sk{background:color-mix(in srgb,var(--c) 13%,var(--card))}
 .blk.p .nm svg{color:var(--c)}
 .blk.a{background:var(--c);color:#fff}
 .blk.sk{opacity:.45}
