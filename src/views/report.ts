@@ -1,5 +1,5 @@
 import { bigDonut, donut, planFactRows, toItems } from '../charts';
-import { hm, pad, shift, TODAY, weekStartOf } from '../dates';
+import { dkey, hm, pad, parseKey, shift, TODAY, weekStartOf } from '../dates';
 import { CH, SVG } from '../icons';
 import { adherence, ovAct, periodDays, periodIsFuture, stats } from '../logic';
 import { actOf, state } from '../state';
@@ -49,24 +49,66 @@ export function reviewView(): string {
     .map(r => ({ ...r, lost: r.p - ovAct(state.blocks, state.timers, days, r.id) }))
     .sort((x, y) => y.lost - x.lost)[0];
   const cur = new Date();
-  /* Quick chip strip: the group the user last navigated (relative periods
-     or Last-N days) + the Complete History · Custom tail, mockups photo_8–14. */
-  const todayK = TODAY(), ws = weekStartOf(todayK);
+  /* Quick chip strip, derived from `chipBase` — the last real period picked.
+     Relative picks, Last-N, or the absolute kind's own range; always
+     ascending past → future, ending with the Complete History · Custom tail. */
+  const todayK = TODAY(), ws0 = weekStartOf(todayK);
+  const DAY_FULL = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  const DAY_SHORT = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' });
+  const MONTH_LONG = new Intl.DateTimeFormat('en', { month: 'long' });
+  const wk = (k: string): string => DAY_SHORT.format(parseKey(k));
   const mo = (d: Date): Period => ({ t: 'month', y: d.getFullYear(), m: d.getMonth() });
-  const strip: Array<[string, Period]> = state.chipGroup === 'lastN'
-    ? [7, 14, 30, 90, 365].map(n => [`Last ${n} days`, { t: 'range', n } satisfies Period])
-    : [
-        // past → future, left to right (user-corrected order)
-        ['Yesterday', { t: 'day', day: shift(todayK, -1) }],
-        ['Today', { t: 'day', day: todayK }],
-        ['Tomorrow', { t: 'day', day: shift(todayK, 1) }],
-        ['Last Week', { t: 'week', day: shift(ws, -7) }],
-        ['This Week', { t: 'week', day: ws }],
-        ['Next Week', { t: 'week', day: shift(ws, 7) }],
-        ['Last Month', mo(new Date(cur.getFullYear(), cur.getMonth() - 1, 1))],
-        ['This Month', mo(cur)],
-        ['Next Month', mo(new Date(cur.getFullYear(), cur.getMonth() + 1, 1))]
-      ];
+  const REL: Array<[string, Period]> = [
+    // past → future, left to right
+    ['Yesterday', { t: 'day', day: shift(todayK, -1) }],
+    ['Today', { t: 'day', day: todayK }],
+    ['Tomorrow', { t: 'day', day: shift(todayK, 1) }],
+    ['Last Week', { t: 'week', day: shift(ws0, -7) }],
+    ['This Week', { t: 'week', day: ws0 }],
+    ['Next Week', { t: 'week', day: shift(ws0, 7) }],
+    ['Last Month', mo(new Date(cur.getFullYear(), cur.getMonth() - 1, 1))],
+    ['This Month', mo(cur)],
+    ['Next Month', mo(new Date(cur.getFullYear(), cur.getMonth() + 1, 1))]
+  ];
+  const REL_VALS = new Set(REL.map(([, q]) => enc(q)));
+  const isRelative = (p: Period): boolean => REL_VALS.has(enc(p));
+  const base = state.chipBase;
+  let strip: Array<[string, Period]>;
+  if (base.t === 'range') {
+    strip = [7, 14, 30, 90, 365].map(n => [`Last ${n} days`, { t: 'range', n } satisfies Period]);
+  } else if (isRelative(base) || base.t === 'all') {
+    strip = REL;
+  } else if (base.t === 'day') {
+    // every day of the selected day's month, ascending
+    const d = parseKey(base.day), y = d.getFullYear(), m = d.getMonth(), dim = new Date(y, m + 1, 0).getDate();
+    strip = Array.from({ length: dim }, (_, i) => {
+      const k = `${y}-${pad(m + 1)}-${pad(i + 1)}`;
+      return [DAY_FULL.format(parseKey(k)), { t: 'day', day: k } satisfies Period];
+    });
+  } else if (base.t === 'week') {
+    // every week overlapping the selected week's month, ascending
+    const d = parseKey(base.day), y = d.getFullYear(), m = d.getMonth();
+    const wFirst = weekStartOf(`${y}-${pad(m + 1)}-01`);
+    const wLast = weekStartOf(dkey(new Date(y, m + 1, 0)));
+    strip = [];
+    for (let w = wFirst; w <= wLast; w = shift(w, 7)) {
+      strip.push([`${wk(w)} – ${wk(shift(w, 6))}`, { t: 'week', day: w } satisfies Period]);
+    }
+  } else if (base.t === 'month') {
+    // the twelve months of the selected month's year, ascending
+    strip = Array.from({ length: 12 }, (_, m) =>
+      [MONTH_LONG.format(new Date(base.y, m, 1)), { t: 'month', y: base.y, m } satisfies Period]);
+  } else if (base.t === 'year') {
+    // from the first year with records up to the current year, ascending
+    const firstY = state.blocks.length
+      ? +state.blocks.reduce((mm, b) => (b.day < mm ? b.day : mm), state.blocks[0]?.day ?? todayK).slice(0, 4)
+      : cur.getFullYear();
+    strip = [];
+    for (let yy = firstY; yy <= cur.getFullYear(); yy++) strip.push([String(yy), { t: 'year', y: yy } satisfies Period]);
+    if (!strip.length) strip.push([String(cur.getFullYear()), { t: 'year', y: cur.getFullYear() }]);
+  } else {
+    strip = REL;
+  }
   const DOT = '<span class="qdot" aria-hidden="true">·</span>';
   const chip = (l: string, val: string, on: boolean, dim = false, act = 'pper'): string =>
     `<button class="qp${on ? ' on' : ''}${dim ? ' dim' : ''}" data-a="${act}" data-v="${val}">${esc(l)}</button>`;

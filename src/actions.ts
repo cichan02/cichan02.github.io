@@ -153,11 +153,9 @@ const ACTIONS: Record<Action, Handler> = {
     else if (v.startsWith('y:')) state.period = { t: 'year', y: num(v.slice(2)) };
     else if (v.startsWith('r')) state.period = { t: 'range', n: num(v.slice(1)) };
     else if (v === 'all') state.period = { t: 'all' };
-    // Remember which chip strip the user navigated from: relative periods
-    // for day/week/month picks, Last-N for range picks; CH/Custom/year keep
-    // the previous strip.
-    if (state.period.t === 'day' || state.period.t === 'week' || state.period.t === 'month') state.chipGroup = 'current';
-    else if (state.period.t === 'range') state.chipGroup = 'lastN';
+    // Remember the last real period: the chip strip derives from it.
+    // Complete History keeps the previous strip; Custom never lands here.
+    if (state.period.t !== 'all') state.chipBase = state.period;
     state.psheet = false;
     state.pyear = null;
     state.pmonth = null;

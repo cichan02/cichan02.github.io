@@ -5,7 +5,7 @@ import { reviewView } from '../src/views/report';
 import { todayView } from '../src/views/today';
 import { calendarView } from '../src/views/calendar';
 import { goalsSection } from '../src/views/goals';
-import { TODAY, weekStartOf, shift } from '../src/dates';
+import { TODAY, weekStartOf, shift, parseKey, pad, dkey } from '../src/dates';
 import { goalStyle, goalTitle, state } from '../src/state';
 import { SW } from '../src/constants';
 import type { Goal, GoalSel, GoalSheet } from '../src/types';
@@ -276,17 +276,20 @@ describe('review compare donut wrapper', () => {
   });
 });
 
-describe('report quick chips (mockup model)', () => {
+describe('report quick chips (seven-strip model)', () => {
+  const y = new Date().getFullYear(), m = new Date().getMonth();
+  const lastMonth = new Date(y, m - 1, 1);
+
   beforeEach(() => {
     state.tab = 'report';
     state.rmode = 'breakdown';
     state.rcat = null;
     state.period = { t: 'day', day: TODAY() };
-    state.chipGroup = 'current';
+    state.chipBase = { t: 'day', day: TODAY() };
     state.blocks = [];
   });
 
-  it('current strip: relative periods + Complete History · Custom tail', () => {
+  it('relative picks show the relative strip with the tail', () => {
     const html = reviewView();
     for (const label of ['Yesterday', 'Today', 'Tomorrow', 'Last Week', 'This Week', 'Next Week', 'Last Month', 'This Month', 'Next Month', 'Complete History', 'Custom']) {
       expect(html).toContain(label);
@@ -303,36 +306,105 @@ describe('report quick chips (mockup model)', () => {
     expect(html.match(/class="qdot"/g)).toHaveLength(2);
   });
 
-  it('future chips are dimmed, present ones are not', () => {
+  it('future relative chips are dimmed, present ones are not', () => {
     const html = reviewView();
     expect(html).toMatch(/class="qp dim" data-a="pper" data-v="d:/); // Tomorrow
     expect(html).toMatch(/class="qp dim" data-a="pper" data-v="w:/); // Next Week
-    // Today and Yesterday are not dimmed
     expect(html).not.toMatch(new RegExp(`class="qp dim" data-a="pper" data-v="d:${TODAY()}"`));
     expect(html).not.toMatch(new RegExp(`class="qp dim" data-a="pper" data-v="d:${shift(TODAY(), -1)}"`));
   });
 
-  it('last-N selection renders the Last strip only', () => {
+  it('last-N picks show the Last strip with the tail', () => {
     state.period = { t: 'range', n: 30 };
-    state.chipGroup = 'lastN';
+    state.chipBase = { t: 'range', n: 30 };
     const html = reviewView();
     expect(html).toContain('Last 7 days');
     expect(html).toContain('Last 365 days');
-    expect(html).not.toContain('Tomorrow');
+    expect(html).not.toContain('Yesterday');
     expect(html).toMatch(/class="qp on" data-a="pper" data-v="r30"/);
+    expect(html).toContain('Complete History');
   });
 
-  it('complete history keeps the last group strip and marks its tail chip', () => {
-    state.period = { t: 'range', n: 90 };
-    state.chipGroup = 'lastN';
+  it('absolute day shows every day of its month, ascending', () => {
+    const day = `${lastMonth.getFullYear()}-${pad(lastMonth.getMonth() + 1)}-15`;
+    state.period = { t: 'day', day };
+    state.chipBase = { t: 'day', day };
+    const html = reviewView();
+    const fy = lastMonth.getFullYear(), fm = lastMonth.getMonth();
+    const dim = new Date(fy, fm + 1, 0).getDate();
+    expect(html).toContain(`data-v="d:${fy}-${pad(fm + 1)}-01"`);
+    expect(html).toContain(`data-v="d:${fy}-${pad(fm + 1)}-${pad(dim)}"`);
+    // no relative chips in an absolute strip
+    expect(html).not.toContain('Yesterday');
+    expect(html).not.toContain('Tomorrow');
+    // ascending past → future
+    const first = html.indexOf(`d:${fy}-${pad(fm + 1)}-01"`);
+    const last = html.indexOf(`d:${fy}-${pad(fm + 1)}-${pad(dim)}"`);
+    const sel = html.indexOf(`d:${day}"`);
+    expect(first).toBeLessThan(sel);
+    expect(sel).toBeLessThan(last);
+    expect(html).toMatch(new RegExp(`class="qp on" data-a="pper" data-v="d:${day}"`));
+  });
+
+  it('absolute week shows the weeks overlapping its month, ascending', () => {
+    const wkBase = weekStartOf(shift(TODAY(), -14)); // two weeks back, absolute
+    state.period = { t: 'week', day: wkBase };
+    state.chipBase = { t: 'week', day: wkBase };
+    const d = parseKey(wkBase), wy = d.getFullYear(), wm = d.getMonth();
+    const wFirst = weekStartOf(`${wy}-${pad(wm + 1)}-01`);
+    const wLast = weekStartOf(dkey(new Date(wy, wm + 1, 0)));
+    let count = 0;
+    for (let w = wFirst; w <= wLast; w = shift(w, 7)) count++;
+    const html = reviewView();
+    expect(html).toContain(`data-v="w:${wFirst}"`);
+    expect(html).toContain(`data-v="w:${wLast}"`);
+    expect(html.match(new RegExp('data-a="pper" data-v="w:', 'g'))).toHaveLength(count);
+    expect(html.indexOf(`w:${wFirst}"`)).toBeLessThan(html.indexOf(`w:${wLast}"`));
+    expect(html).toMatch(new RegExp(`class="qp on" data-a="pper" data-v="w:${wkBase}"`));
+  });
+
+  it('absolute month shows the twelve months of its year, ascending', () => {
+    // five months back — never one of the relative Last/This/Next months
+    const am = new Date(y, m - 5, 1);
+    const my = am.getFullYear(), mm = am.getMonth();
+    state.period = { t: 'month', y: my, m: mm };
+    state.chipBase = { t: 'month', y: my, m: mm };
+    const html = reviewView();
+    expect(html).toContain(`data-v="m:${my}-01"`);
+    expect(html).toContain(`data-v="m:${my}-12"`);
+    expect(html.indexOf(`m:${my}-01"`)).toBeLessThan(html.indexOf(`m:${my}-12"`));
+    // a fully past year has nothing dimmed
+    if (my < y) expect(html).not.toMatch(/class="qp dim" data-a="pper" data-v="m:/);
+    expect(html).toMatch(new RegExp(`class="qp on" data-a="pper" data-v="m:${my}-${pad(mm + 1)}"`));
+  });
+
+  it('year shows the years from the first record to the current year, ascending', () => {
+    state.blocks = [
+      { id: 'b1', track: 'plan', day: `${y - 2}-06-01`, start: 480, end: 540, act: 'work' },
+      { id: 'b2', track: 'plan', day: TODAY(), start: 480, end: 540, act: 'work' }
+    ];
+    state.period = { t: 'year', y };
+    state.chipBase = { t: 'year', y };
+    const html = reviewView();
+    expect(html).toContain(`data-v="y:${y - 2}"`);
+    expect(html).toContain(`data-v="y:${y - 1}"`);
+    expect(html.indexOf(`y:${y - 2}"`)).toBeLessThan(html.indexOf(`y:${y - 1}"`));
+    expect(html.indexOf(`y:${y - 1}"`)).toBeLessThan(html.indexOf(`y:${y}"`));
+    // current year is the last chip — no future years
+    expect(html).not.toContain(`y:${y + 1}`);
+    expect(html).toMatch(new RegExp(`class="qp on" data-a="pper" data-v="y:${y}"`));
+  });
+
+  it('complete history keeps the previous strip and marks its tail chip', () => {
+    state.chipBase = { t: 'range', n: 90 };
     state.period = { t: 'all' };
     const html = reviewView();
     expect(html).toContain('Last 7 days');
-    expect(html).not.toContain('Tomorrow');
+    expect(html).not.toContain('Yesterday');
     expect(html).toMatch(/class="qp on" data-a="pper" data-v="all"/);
   });
 
-  it('complete history defaults to the current strip when no group was visited', () => {
+  it('complete history defaults to the relative strip at first open', () => {
     state.period = { t: 'all' };
     const html = reviewView();
     expect(html).toContain('Tomorrow');

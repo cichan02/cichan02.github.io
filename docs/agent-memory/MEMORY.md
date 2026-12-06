@@ -26,12 +26,13 @@ Mutable (edit, overwrite, prune and etc.). Keep entries short and actionable.
   `views/goals.ts`); editor sheet in `views/sheets.ts` goalSheet(). Year
   calendar mode removed; tabs order Today·Plan·Report·Settings (swapped
   back at user request same day).
-- [2026-12-06] Report period selection per photo_1–14 mockups (D-010):
+- [2026-12-06] Report period selection per photo_1–14 mockups (D-010/D-012):
   sheet "Current Periods" section (Tomorrow…Last Month, future dimmed via
   `periodIsFuture`), lists newest-first, future years (+2) dimmed, expanded
-  year = `.yhead` pill with inline Months/Weeks toggle. Quick chips are
-  group-based with memory (`state.chipGroup`): day/week/month → current
-  strip, range → Last-N strip, CH/Custom/year keep previous strip; tail
-  "Complete History · Custom" with `·` separators. Chip strips run
-  past→future (Yesterday·Today·Tomorrow) per user correction. Report tab
-  only — goals chips untouched.
+  year = `.yhead` pill with inline Months/Weeks toggle. Quick chips derive
+  from `state.chipBase` (last real pick): relative → 9 relative chips,
+  absolute day → its month's days, absolute week → its month's weeks,
+  month → its year's 12 months, year → first-record..current years,
+  range → Last 7..365 — all ascending past→future; CH/Custom keep the
+  previous strip; tail "Complete History · Custom" with `·` separators.
+  Report tab only — goals chips untouched.

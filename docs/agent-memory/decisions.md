@@ -136,3 +136,20 @@ Dimming, tail, dot separators and group memory are unchanged. The sheet's
 Current Periods section keeps the mockup's vertical order (future first).
 Consequences: Horizontal timelines read chronologically; sheet stays true
 to the mockup.
+
+D-012 | 2026-12-06 | accepted | Seven-strip chip model on chipBase (supersedes D-010/D-011 chip grouping)
+
+Context: The user redefined the chip strips per selected period kind.
+Decision: `state.chipGroup` is replaced by `chipBase: Period` — the last
+real period picked (`pper` stores every pick except Complete History;
+Custom never lands here). The strip derives from it: relative pick → the
+nine relative periods; absolute day → all days of that month (asc); absolute
+week → all weeks overlapping that month (asc, first week may start in the
+previous month); month → the 12 months of its year (asc); year → years from
+the first record year to the current year (asc, no future years); Last-N →
+the five Last-N chips. Complete History/Custom keep the previous strip
+(relative is the default — base starts at Today). Every strip ends with the
+`Complete History · Custom` tail (user-confirmed) with `·` separators;
+future chips dimmed via `periodIsFuture`.
+Consequences: No schema change. `periodSheet` untouched. The two-group
+`chipGroup` state is gone.
