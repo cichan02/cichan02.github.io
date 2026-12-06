@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { daysBetween, fmt, parseKey, shift, toMin, weekStartOf, lastDays, hm } from '../src/dates';
+import { daysBetween, fmt, parseKey, shift, toMin, weekStartOf, lastDays, hm, TODAY } from '../src/dates';
 import { getBlocks, liveBlock, mkBlock, periodDays, place, stats, countEntries, trashToUncat, clearSubEntries, moveSubEntries, reorderActs, goalLogged, goalProgress, goalRange, periodIsFuture } from '../src/logic';
 import { icon, iconKeys } from '../src/icons';
 import { D0 } from '../src/constants';

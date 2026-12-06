@@ -107,3 +107,21 @@ dashed outline; stick (done) = ✓ + solid unbroken outline (`.blk.p.dn`).
 Consequences: All three states are distinguishable by border style and mark
 alone; no more strikethrough/border flip-flops — this closes the styling
 thread unless the user reopens it.
+
+D-010 | 2026-12-06 | accepted | Report period selection per photo_1–14 mockups
+
+Context: New mockups of the reference app's period picker; user confirmed
+scope (Report only), mockup-style chips, all-descending lists, and a
+group-memory chip strip.
+Decision: `periodSheet` gains a collapsible "Current Periods" section
+(Tomorrow…Last Month as regular `pper` values, future rows dimmed), all
+months/weeks/day lists run newest-first, years extend to currentYear+2
+(dimmed without data), and the expanded year is one pill holding the year +
+arrow + Months/Weeks toggle (`.yhead`). Quick chips follow a group state
+`state.chipGroup` ('current' | 'lastN'): day/week/month picks set 'current',
+range picks set 'lastN', Complete History/Custom/year keep the previous
+group; every strip ends with the `Complete History · Custom` tail separated
+by `·` dots. Future chips dimmed via new pure `periodIsFuture` helper.
+Consequences: No schema change (period types unchanged). Absolute
+day/week/month picks show the current strip with no underline; year picks
+have no chips of their own.
