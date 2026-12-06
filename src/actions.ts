@@ -13,7 +13,7 @@ type Action =
   | 'calprev' | 'calnext' | 'calnow' | 'calday'
   | 'prev' | 'next' | 'goto'
   | 'popen' | 'pclose' | 'rmode' | 'psec' | 'pyear' | 'pmode'
-  | 'pgomonth' | 'pmonthback' | 'pgoweek' | 'pweekback' | 'pcapply' | 'pper' | 'pcustom'
+  | 'pgomonth' | 'pmonthback' | 'pgoweek' | 'pweekback' | 'pcapply' | 'pper' | 'prel' | 'pcustom'
   | 'repprev' | 'repnext' | 'rcat'
   | 'edit'
   | 'shclose' | 'shtrack' | 'shact' | 'shsub' | 'shdel' | 'shsave' | 'shdone' | 'shskip' | 'shadj' | 'shstyle'
@@ -45,6 +45,25 @@ const num = (v: string | null): number => {
 const ym = (v: string | null): { y: number; m: number } => {
   const [y, m] = (v ?? '').split('-').map(Number);
   return { y: y ?? 1970, m: (m ?? 1) - 1 };
+};
+
+/** Parse an encoded period into state (shared by pper and prel). */
+function applyPeriod(v: string): void {
+  if (v.startsWith('d:')) state.period = { t: 'day', day: v.slice(2) };
+  else if (v.startsWith('w:')) state.period = { t: 'week', day: v.slice(2) };
+  else if (v.startsWith('m:')) { const { y, m } = ym(v.slice(2)); state.period = { t: 'month', y, m }; }
+  else if (v.startsWith('y:')) state.period = { t: 'year', y: num(v.slice(2)) };
+  else if (v.startsWith('r')) state.period = { t: 'range', n: num(v.slice(1)) };
+  else if (v === 'all') state.period = { t: 'all' };
+}
+
+/** Close the period sheet and reset its drill-down state. */
+const closePicker = (): void => {
+  state.psheet = false;
+  state.pyear = null;
+  state.pmonth = null;
+  state.pweek = null;
+  state.rcat = null;
 };
 
 /** Editor sheet state with defaults for every field. */
@@ -147,20 +166,22 @@ const ACTIONS: Record<Action, Handler> = {
   },
   pper: ({ v }) => {
     if (!v) return;
-    if (v.startsWith('d:')) state.period = { t: 'day', day: v.slice(2) };
-    else if (v.startsWith('w:')) state.period = { t: 'week', day: v.slice(2) };
-    else if (v.startsWith('m:')) { const { y, m } = ym(v.slice(2)); state.period = { t: 'month', y, m }; }
-    else if (v.startsWith('y:')) state.period = { t: 'year', y: num(v.slice(2)) };
-    else if (v.startsWith('r')) state.period = { t: 'range', n: num(v.slice(1)) };
-    else if (v === 'all') state.period = { t: 'all' };
-    // Remember the last real period: the chip strip derives from it.
-    // Complete History keeps the previous strip; Custom never lands here.
-    if (state.period.t !== 'all') state.chipBase = state.period;
-    state.psheet = false;
-    state.pyear = null;
-    state.pmonth = null;
-    state.pweek = null;
-    state.rcat = null;
+    applyPeriod(v);
+    // Absolute picks (sheet drill-downs, absolute strips) drive the strip
+    // from the period itself — even when the day is today/±1. Complete
+    // History keeps the previous strip.
+    if (state.period.t !== 'all') { state.chipBase = state.period; state.chipRel = false; }
+    closePicker();
+    render();
+  },
+  // Relative picks (the relative chips and the sheet's Current Periods
+  // rows) always keep the relative strip.
+  prel: ({ v }) => {
+    if (!v) return;
+    applyPeriod(v);
+    state.chipBase = state.period;
+    state.chipRel = true;
+    closePicker();
     render();
   },
   // Custom chip: open the period sheet right on the Custom section.

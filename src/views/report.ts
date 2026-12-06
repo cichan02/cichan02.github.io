@@ -70,14 +70,12 @@ export function reviewView(): string {
     ['This Month', mo(cur)],
     ['Next Month', mo(new Date(cur.getFullYear(), cur.getMonth() + 1, 1))]
   ];
-  const REL_VALS = new Set(REL.map(([, q]) => enc(q)));
-  const isRelative = (p: Period): boolean => REL_VALS.has(enc(p));
   const base = state.chipBase;
   let strip: Array<[string, Period]>;
-  if (base.t === 'range') {
-    strip = [7, 14, 30, 90, 365].map(n => [`Last ${n} days`, { t: 'range', n } satisfies Period]);
-  } else if (isRelative(base) || base.t === 'all') {
+  if (state.chipRel) {
     strip = REL;
+  } else if (base.t === 'range') {
+    strip = [7, 14, 30, 90, 365].map(n => [`Last ${n} days`, { t: 'range', n } satisfies Period]);
   } else if (base.t === 'day') {
     // every day of the selected day's month, ascending
     const d = parseKey(base.day), y = d.getFullYear(), m = d.getMonth(), dim = new Date(y, m + 1, 0).getDate();
@@ -112,7 +110,10 @@ export function reviewView(): string {
   const DOT = '<span class="qdot" aria-hidden="true">·</span>';
   const chip = (l: string, val: string, on: boolean, dim = false, act = 'pper'): string =>
     `<button class="qp${on ? ' on' : ''}${dim ? ' dim' : ''}" data-a="${act}" data-v="${val}">${esc(l)}</button>`;
-  const chips = strip.map(([l, p]) => chip(l, enc(p), periodIs(p), periodIsFuture(p))).join('')
+  // The relative strip's chips must keep the strip relative (prel); the
+  // absolute strips' chips re-derive from the picked period (pper).
+  const groupAct = state.chipRel ? 'prel' : 'pper';
+  const chips = strip.map(([l, p]) => chip(l, enc(p), periodIs(p), periodIsFuture(p), groupAct)).join('')
     + DOT + chip('Complete History', 'all', periodIs({ t: 'all' }))
     + DOT + chip('Custom', '', state.period.t === 'custom', false, 'pcustom');
   const empty = !stAll.plan && !stAll.act;

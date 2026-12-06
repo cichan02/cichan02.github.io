@@ -22,6 +22,7 @@ export const state: State = {
   psec: null,
   rmode: 'breakdown',
   chipBase: { t: 'day', day: TODAY() },
+  chipRel: true,
   custom: { start: shift(TODAY(), -6), end: TODAY() },
   cats: false,
   catOpen: null,

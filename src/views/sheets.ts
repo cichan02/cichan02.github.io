@@ -76,8 +76,8 @@ export function periodSheet(): string {
     const open = state.psec === key;
     return `<button class="pitem" data-a="psec" data-v="${key}">${icoPath ? `<svg class="cico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${CAL}</svg>` : chev(open)}<span class="nm">${label}</span></button>`;
   };
-  const sel = (label: string, v: string, on: boolean, dim = false): string =>
-    `<button class="psub${dim ? ' dim' : ''}" data-a="pper" data-v="${v}"><span class="nm">${esc(label)}</span><span class="sp"></span>${on ? '<span class="ok">✓</span>' : ''}</button>`;
+  const sel = (label: string, v: string, on: boolean, dim = false, act = 'pper'): string =>
+    `<button class="psub${dim ? ' dim' : ''}" data-a="${act}" data-v="${v}"><span class="nm">${esc(label)}</span><span class="sp"></span>${on ? '<span class="ok">✓</span>' : ''}</button>`;
 
   let curBody = '';
   if (state.psec === 'cur') {
@@ -95,7 +95,7 @@ export function periodSheet(): string {
       ['This Month', { t: 'month', y: now.getFullYear(), m: now.getMonth() }],
       ['Last Month', { t: 'month', y: prevM.getFullYear(), m: prevM.getMonth() }]
     ];
-    curBody = rows.map(([l, p]) => sel(l, enc(p), periodIs(p), periodIsFuture(p))).join('');
+    curBody = rows.map(([l, p]) => sel(l, enc(p), periodIs(p), periodIsFuture(p), 'prel')).join('');
   }
 
   let body = '';
@@ -110,8 +110,8 @@ export function periodSheet(): string {
 
   const firstDay = state.blocks.length ? state.blocks.reduce((m, b) => (b.day < m ? b.day : m), state.blocks[0]?.day ?? todayK) : todayK;
   let years = '';
-  // Future years show up dimmed, like the mockup's 2027/2028.
-  for (let y = now.getFullYear() + 2; y >= +firstDay.slice(0, 4); y--) {
+  // The current year and one year ahead show up (ahead dimmed), like the mockup.
+  for (let y = now.getFullYear() + 1; y >= +firstDay.slice(0, 4); y--) {
     const has = Object.keys(info).some(d => d.startsWith(String(y)));
     const open = state.pyear === y;
     years += open
@@ -154,7 +154,7 @@ export function periodSheet(): string {
     ${state.psec === 'rec' ? body : ''}
     ${secRow('custom', 'Custom', 'cal')}
     ${state.psec === 'custom' ? body : ''}
-    <button class="pitem" data-a="pper" data-v="all"><svg class="cico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${CAL}</svg><span class="nm">Complete History<span class="sub">All entries from the very first day</span></span></button>
+    <button class="pitem" data-a="pper" data-v="all"><svg class="cico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${CAL}</svg><span class="nm">Complete History</span></button>
     ${years}
   </div></div>`;
 }

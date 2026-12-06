@@ -153,3 +153,19 @@ the five Last-N chips. Complete History/Custom keep the previous strip
 future chips dimmed via `periodIsFuture`.
 Consequences: No schema change. `periodSheet` untouched. The two-group
 `chipGroup` state is gone.
+
+D-013 | 2026-12-06 | accepted | Chip strips are origin-based, not value-based (bugfix of D-012)
+
+Context: Bug — picking "6 Dec 2026" (today) from the year drill-down showed
+the relative strip: `isRelative()` compared the period VALUE, and today/±1
+picked as absolute dates collided with the relative chips.
+Decision: The strip kind now follows the pick ORIGIN. Relative chips and the
+sheet's Current Periods rows use the new `prel` action (sets
+`chipBase` + `chipRel = true` → always the relative strip); everything else
+(`pper`: drill-down rows, absolute strips, Last-N) sets
+`chipBase` + `chipRel = false` → the kind strip is derived from `chipBase`
+even when the day equals today/±1. The value-based `isRelative` check was
+removed entirely. `pper`/`prel` share `applyPeriod()` + `closePicker()`.
+Consequences: Same period value can render different strips depending on
+where it was picked — intended. Regression test: absolute-pick-today keeps
+the month strip.

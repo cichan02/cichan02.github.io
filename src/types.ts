@@ -181,6 +181,8 @@ export interface State extends Omit<AppData, 'schemaVersion'> {
   rmode: 'breakdown' | 'compare';
   /** Last real period picked; the Report chip strip is derived from it. */
   chipBase: Period;
+  /** True when that pick came from the relative chips or the sheet's Current Periods rows. */
+  chipRel: boolean;
   custom: CustomRange;
   /** Settings tab drill-down: the categories screen is open. */
   cats: boolean;

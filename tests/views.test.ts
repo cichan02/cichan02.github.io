@@ -286,6 +286,7 @@ describe('report quick chips (seven-strip model)', () => {
     state.rcat = null;
     state.period = { t: 'day', day: TODAY() };
     state.chipBase = { t: 'day', day: TODAY() };
+    state.chipRel = true;
     state.blocks = [];
   });
 
@@ -300,23 +301,24 @@ describe('report quick chips (seven-strip model)', () => {
     const iTo = html.indexOf('Tomorrow');
     expect(iY).toBeLessThan(iT);
     expect(iT).toBeLessThan(iTo);
-    // Today is the selected period → underlined
-    expect(html).toMatch(new RegExp(`class="qp on" data-a="pper" data-v="d:${TODAY()}"`));
+    // relative chips carry prel so picking them keeps this strip
+    expect(html).toMatch(new RegExp(`class="qp on" data-a="prel" data-v="d:${TODAY()}"`));
     // the two dot separators between group and tail, and inside the tail
     expect(html.match(/class="qdot"/g)).toHaveLength(2);
   });
 
   it('future relative chips are dimmed, present ones are not', () => {
     const html = reviewView();
-    expect(html).toMatch(/class="qp dim" data-a="pper" data-v="d:/); // Tomorrow
-    expect(html).toMatch(/class="qp dim" data-a="pper" data-v="w:/); // Next Week
-    expect(html).not.toMatch(new RegExp(`class="qp dim" data-a="pper" data-v="d:${TODAY()}"`));
-    expect(html).not.toMatch(new RegExp(`class="qp dim" data-a="pper" data-v="d:${shift(TODAY(), -1)}"`));
+    expect(html).toMatch(/class="qp dim" data-a="prel" data-v="d:/); // Tomorrow
+    expect(html).toMatch(/class="qp dim" data-a="prel" data-v="w:/); // Next Week
+    expect(html).not.toMatch(new RegExp(`class="qp dim" data-a="prel" data-v="d:${TODAY()}"`));
+    expect(html).not.toMatch(new RegExp(`class="qp dim" data-a="prel" data-v="d:${shift(TODAY(), -1)}"`));
   });
 
   it('last-N picks show the Last strip with the tail', () => {
     state.period = { t: 'range', n: 30 };
     state.chipBase = { t: 'range', n: 30 };
+    state.chipRel = false;
     const html = reviewView();
     expect(html).toContain('Last 7 days');
     expect(html).toContain('Last 365 days');
@@ -329,6 +331,7 @@ describe('report quick chips (seven-strip model)', () => {
     const day = `${lastMonth.getFullYear()}-${pad(lastMonth.getMonth() + 1)}-15`;
     state.period = { t: 'day', day };
     state.chipBase = { t: 'day', day };
+    state.chipRel = false;
     const html = reviewView();
     const fy = lastMonth.getFullYear(), fm = lastMonth.getMonth();
     const dim = new Date(fy, fm + 1, 0).getDate();
@@ -346,10 +349,26 @@ describe('report quick chips (seven-strip model)', () => {
     expect(html).toMatch(new RegExp(`class="qp on" data-a="pper" data-v="d:${day}"`));
   });
 
+  it('picking today as an absolute day keeps the month strip (bug regression)', () => {
+    // 6 Dec 2026 picked from the December drill-down IS today, but the
+    // origin is the sheet — the strip must be the month's days.
+    state.period = { t: 'day', day: TODAY() };
+    state.chipBase = { t: 'day', day: TODAY() };
+    state.chipRel = false;
+    const html = reviewView();
+    expect(html).not.toContain('Yesterday');
+    expect(html).not.toContain('Tomorrow');
+    const dim = new Date(y, m + 1, 0).getDate();
+    expect(html).toContain(`data-v="d:${y}-${pad(m + 1)}-01"`);
+    expect(html).toContain(`data-v="d:${y}-${pad(m + 1)}-${pad(dim)}"`);
+    expect(html).toMatch(new RegExp(`class="qp on" data-a="pper" data-v="d:${TODAY()}"`));
+  });
+
   it('absolute week shows the weeks overlapping its month, ascending', () => {
     const wkBase = weekStartOf(shift(TODAY(), -14)); // two weeks back, absolute
     state.period = { t: 'week', day: wkBase };
     state.chipBase = { t: 'week', day: wkBase };
+    state.chipRel = false;
     const d = parseKey(wkBase), wy = d.getFullYear(), wm = d.getMonth();
     const wFirst = weekStartOf(`${wy}-${pad(wm + 1)}-01`);
     const wLast = weekStartOf(dkey(new Date(wy, wm + 1, 0)));
@@ -369,6 +388,7 @@ describe('report quick chips (seven-strip model)', () => {
     const my = am.getFullYear(), mm = am.getMonth();
     state.period = { t: 'month', y: my, m: mm };
     state.chipBase = { t: 'month', y: my, m: mm };
+    state.chipRel = false;
     const html = reviewView();
     expect(html).toContain(`data-v="m:${my}-01"`);
     expect(html).toContain(`data-v="m:${my}-12"`);
@@ -385,6 +405,7 @@ describe('report quick chips (seven-strip model)', () => {
     ];
     state.period = { t: 'year', y };
     state.chipBase = { t: 'year', y };
+    state.chipRel = false;
     const html = reviewView();
     expect(html).toContain(`data-v="y:${y - 2}"`);
     expect(html).toContain(`data-v="y:${y - 1}"`);
@@ -397,6 +418,7 @@ describe('report quick chips (seven-strip model)', () => {
 
   it('complete history keeps the previous strip and marks its tail chip', () => {
     state.chipBase = { t: 'range', n: 90 };
+    state.chipRel = false;
     state.period = { t: 'all' };
     const html = reviewView();
     expect(html).toContain('Last 7 days');
@@ -415,6 +437,16 @@ describe('report quick chips (seven-strip model)', () => {
     state.period = { t: 'custom', start: '2026-01-01', end: '2026-01-31' };
     const html = reviewView();
     expect(html).toMatch(/class="qp on" data-a="pcustom"/);
+  });
+
+  it('the sheet Current Periods rows carry prel, drill-down rows carry pper', () => {
+    state.psec = 'cur';
+    state.pyear = y;
+    const html = periodSheet();
+    expect(html).toMatch(/data-a="prel" data-v="d:/); // e.g. Today
+    expect(html).toMatch(new RegExp(`data-a="prel" data-v="d:${TODAY()}"`));
+    // the year drill-down months stay absolute
+    expect(html).toMatch(new RegExp(`data-a="pper" data-v="m:${y}-`));
   });
 });
 
@@ -437,17 +469,18 @@ describe('period sheet (mockup model)', () => {
     expect(html).toContain('Tomorrow');
     expect(html).toContain('This Week');
     expect(html).toContain('Last Month');
-    // Tomorrow is dimmed, Today is not
-    expect(html).toMatch(/class="psub dim" data-a="pper" data-v="d:/);
-    expect(html).toMatch(new RegExp(`class="psub" data-a="pper" data-v="d:${TODAY()}"`));
+    // rows carry prel so picking one keeps the relative strip
+    expect(html).toMatch(/class="psub dim" data-a="prel" data-v="d:/);
+    expect(html).toMatch(new RegExp(`class="psub" data-a="prel" data-v="d:${TODAY()}"`));
   });
 
-  it('shows future years dimmed above the data years', () => {
+  it('shows next year dimmed above the current year, but no +2', () => {
     const html = periodSheet();
-    expect(html).toContain(`data-v="y:${y + 2}"`);
+    expect(html).toContain(`data-v="y:${y + 1}"`);
     expect(html).toMatch(new RegExp(`class="pmain dim" data-a="pper" data-v="y:${y + 1}"`));
-    // descending: 2028-like future years come first
-    expect(html.indexOf(`y:${y + 2}`)).toBeLessThan(html.indexOf(`y:${y}`));
+    // descending: next year comes first
+    expect(html.indexOf(`y:${y + 1}`)).toBeLessThan(html.indexOf(`y:${y}`));
+    expect(html).not.toContain(`y:${y + 2}`);
   });
 
   it('expanded year holds the Months/Weeks toggle in its pill', () => {

@@ -35,4 +35,7 @@ Mutable (edit, overwrite, prune and etc.). Keep entries short and actionable.
   month → its year's 12 months, year → first-record..current years,
   range → Last 7..365 — all ascending past→future; CH/Custom keep the
   previous strip; tail "Complete History · Custom" with `·` separators.
-  Report tab only — goals chips untouched.
+  Strips are ORIGIN-based (D-013): relative chips + sheet Current Periods
+  rows use `prel` (always relative strip); drill-down/absolute picks use
+  `pper` (kind strip even for today/±1). Report tab only — goals chips
+  untouched.
