@@ -170,6 +170,9 @@ export interface GoalSheet {
   limit: string;
   iconOpen: boolean;
   colorOpen: boolean;
+  /** True once the user picked an icon/colour manually; until then both follow the category. */
+  iconPicked: boolean;
+  colorPicked: boolean;
 }
 
 /** Mutable application state: persisted data + UI-only fields. */

@@ -1,7 +1,7 @@
 import { ACT0, D0, D1, PX, SW, UNCAT } from './constants';
 import { dkey, fmt, hm, nowMin, shift, toMin, TODAY } from './dates';
 import { clearSubEntries, countEntries, dropGoalSub, liveBlock, mkBlock, moveSubEntries, place, reorderActs, trashToUncat } from './logic';
-import { actOf, state } from './state';
+import { actOf, goalStyle, state } from './state';
 import { collect, makeBackup, parseBackup, saveData, DataError } from './storage';
 import { openSheet, render, switchView, toast } from './ui';
 
@@ -500,10 +500,12 @@ const ACTIONS: Record<Action, Handler> = {
   /* ---------- goals ---------- */
   gtoggle: () => { state.gopen = !state.gopen; render(); },
   gadd: () => {
+    // A new goal starts as its target category: icon and colour inherit.
+    const act = state.acts.find(a => !a.arch)?.id ?? null;
+    const st = goalStyle(act);
     state.gs = {
-      id: null, title: '', icon: 'target', color: SW[0] ?? '#3B7BF6',
-      act: state.acts.find(a => !a.arch)?.id ?? null, sub: null,
-      period: 'week', limit: '1', iconOpen: false, colorOpen: false
+      id: null, title: '', icon: st.i, color: st.c, act, sub: null,
+      period: 'week', limit: '1', iconOpen: false, colorOpen: false, iconPicked: false, colorPicked: false
     };
     state.animSheet = true;
     render();
@@ -513,7 +515,7 @@ const ACTIONS: Record<Action, Handler> = {
     if (!g) return;
     state.gs = {
       id: g.id, title: g.n, icon: g.i, color: g.c, act: g.act, sub: g.sub ?? null,
-      period: g.period, limit: String(g.limit), iconOpen: false, colorOpen: false
+      period: g.period, limit: String(g.limit), iconOpen: false, colorOpen: false, iconPicked: false, colorPicked: false
     };
     state.animSheet = true;
     render();
@@ -532,10 +534,18 @@ const ACTIONS: Record<Action, Handler> = {
   gsclose: () => { state.gs = null; render(); },
   gsicopen: () => { if (state.gs) { state.gs.iconOpen = !state.gs.iconOpen; render(); } },
   gscopen: () => { if (state.gs) { state.gs.colorOpen = !state.gs.colorOpen; render(); } },
-  gsicon: ({ v }) => { if (state.gs && v) { state.gs.icon = v; render(); } },
-  gscolor: ({ v }) => { if (state.gs && v) { state.gs.color = v; state.gs.colorOpen = false; render(); } },
-  // An empty id means "All categories"; picking a category resets its sub.
-  gsact: ({ id }) => { if (state.gs) { state.gs.act = id || null; state.gs.sub = null; render(); } },
+  gsicon: ({ v }) => { if (state.gs && v) { state.gs.icon = v; state.gs.iconPicked = true; render(); } },
+  gscolor: ({ v }) => { if (state.gs && v) { state.gs.color = v; state.gs.colorPicked = true; state.gs.colorOpen = false; render(); } },
+  // An empty id means "All categories"; picking a category resets its sub
+  // and re-seeds icon/colour until the user picks their own.
+  gsact: ({ id }) => {
+    if (!state.gs) return;
+    state.gs.act = id || null;
+    state.gs.sub = null;
+    if (!state.gs.iconPicked) state.gs.icon = goalStyle(state.gs.act).i;
+    if (!state.gs.colorPicked) state.gs.color = goalStyle(state.gs.act).c;
+    render();
+  },
   gssub: ({ id }) => { if (state.gs) { state.gs.sub = id || null; render(); } },
   gsperiod: ({ v }) => {
     if (state.gs && (v === 'day' || v === 'week' || v === 'month' || v === 'year')) {

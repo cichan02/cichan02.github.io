@@ -59,3 +59,7 @@ export const subOf = (actId: string, subId: string | null | undefined): SubActiv
 
 export const blockName = (b: Block): string =>
   b.name || subOf(b.act, b.sub)?.n || actOf(b.act).n;
+
+/** Icon and colour a goal inherits from its target category (null → all-categories marker). */
+export const goalStyle = (actId: string | null): { i: string; c: string } =>
+  actId ? { i: actOf(actId).i, c: actOf(actId).c } : { i: 'crown', c: '#8E96A3' };
