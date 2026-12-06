@@ -1,4 +1,4 @@
-import type { Activity, AppData, BackupFile, Block, Goal, Period, Pomodoro, State, SubActivity, Timer, Track } from './types';
+import type { Activity, AppData, BackupFile, Block, Goal, Period, State, SubActivity, Timer, Track } from './types';
 import { TODAY } from './dates';
 
 export const SKEY = 'doubleDay_v2';
@@ -100,18 +100,6 @@ function validateTimers(rawTimers: unknown, legacyTimer: unknown): Record<string
   return out;
 }
 
-function validatePomodoro(raw: unknown): Pomodoro | null {  if (raw === null || raw === undefined) return null;
-  if (!isObj(raw) || typeof raw.act !== 'string' || !isDay(raw.day) ||
-      (raw.mode !== 'focus' && raw.mode !== 'break') ||
-      typeof raw.durationMin !== 'number' || typeof raw.endTs !== 'number') {
-    throw new DataError('pomodoro: invalid shape');
-  }
-  return {
-    act: raw.act, day: raw.day, mode: raw.mode,
-    durationMin: raw.durationMin, endTs: raw.endTs
-  };
-}
-
 function validateGoal(raw: unknown): Goal {
   if (!isObj(raw)) throw new DataError('Goal: expected an object');
   if (typeof raw.id !== 'string' || typeof raw.n !== 'string' ||
@@ -210,7 +198,6 @@ export function validate(raw: unknown): AppData {
     closed,
     goals,
     timers: validateTimers(raw.timers, raw.timer),
-    pomodoro: validatePomodoro(raw.pomodoro),
     period: validatePeriod(raw.period),
     rmode: raw.rmode === 'compare' ? 'compare' : 'breakdown'
   };
@@ -280,7 +267,6 @@ export function collect(state: State): AppData {
     closed: state.closed,
     goals: state.goals,
     timers: state.timers,
-    pomodoro: state.pomodoro,
     period: state.period,
     rmode: state.rmode
   };

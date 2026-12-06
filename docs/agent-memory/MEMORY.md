@@ -14,9 +14,10 @@ Mutable (edit, overwrite, prune and etc.). Keep entries short and actionable.
     periodDays, category helpers). Views in `src/views/` (today, calendar,
     report, sheets, settings); charts.ts = SVG donuts/bars.
   - Domain: activities + subactivities (trash → Uncategorised stub), blocks on
-    plan/actual tracks (10-min grid, 06:00–24:00), per-activity stopwatches,
-    pomodoro (25/5) records the focused activity, closed days are read-only,
-    report periods memorized.
+    plan/actual tracks (10-min grid, 06:00–24:00), per-activity stopwatches
+    (no UI since 2026-12-06 — pomodoro timer removed for now; `timers` stays
+    in the schema, running recordings are dropped on load), closed days are
+    read-only, report periods memorized.
   - Tests: vitest + happy-dom in tests/ (logic, storage, views).
     CI: GitHub Actions deploys to Pages on push to master (npm test + build).
 - [2026-12-06] Goals feature: `Goal {id,n,i,c,act|null,sub?,period,limit}`

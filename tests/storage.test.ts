@@ -33,7 +33,6 @@ const data = (over: Partial<AppData> = {}): AppData => ({
   closed: { '2026-01-05': true },
   goals: [goal],
   timers: {},
-  pomodoro: null,
   period: { t: 'week', day: '2026-01-05' },
   rmode: 'breakdown',
   ...over
@@ -286,18 +285,12 @@ describe('per-activity timers', () => {
     expect(res.data?.timers).toEqual({ work: { act: 'work', day: '2026-01-05', startMin: 600, startTs: 1 } });
   });
 
-  it('round-trips a running pomodoro', () => {
-    const pomodoro = { act: 'work', day: '2026-01-05', mode: 'focus' as const, durationMin: 25, endTs: 123 };
-    saveData(data({ pomodoro }));
-    expect(loadData().data?.pomodoro).toEqual(pomodoro);
-  });
-
-  it('rejects malformed pomodoro without touching storage', () => {
-    localStorage.setItem(SKEY, JSON.stringify(data({ pomodoro: { act: 'x' } as unknown as AppData['pomodoro'] })));
-    const before = localStorage.getItem(SKEY);
+  it('ignores a pomodoro field left by an older version', () => {
+    const legacy = data();
+    (legacy as unknown as Record<string, unknown>).pomodoro = { act: 'work', day: '2026-01-05', mode: 'focus', durationMin: 25, endTs: 1 };
+    saveData(legacy);
     const res = loadData();
-    expect(res.data).toBeNull();
-    expect(res.error).toMatch(/pomodoro/);
-    expect(localStorage.getItem(SKEY)).toBe(before);
+    expect(res.error).toBeNull();
+    expect('pomodoro' in (res.data ?? {})).toBe(false);
   });
 });

@@ -65,9 +65,8 @@ export function render(): void {
   state.pop = null;
 
   // Keep every selected chip centered in its horizontal scroll row
-  // (Report quick periods, goals period chips, pomodoro category picker).
+  // (Report quick periods, goals period chips).
   document.querySelectorAll('.qrow .qp.on').forEach(el => centerChip(el));
-  centerChip(document.querySelector('#pomchips .chip.on'));
   const t = document.getElementById('tl');
   if (t) {
     if (state.scroll == null) {

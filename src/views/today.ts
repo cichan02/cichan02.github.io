@@ -26,27 +26,6 @@ function timeline(day: string): string {
   <div class="grid" style="height:${H}px"><div class="hrs">${hrs}</div><div></div>${col('plan', getBlocks(state.blocks, day, 'plan', state.timers))}${col('actual', getBlocks(state.blocks, day, 'actual', state.timers))}${now}</div></div>`;
 }
 
-/** "MM:SS" (or "H:MM:SS") left on the pomodoro countdown. */
-export function pomClockText(): string {
-  const p = state.pomodoro;
-  const left = Math.max(0, (p ? p.endTs : 0) - Date.now());
-  const s = Math.ceil(left / 1000);
-  return `${Math.floor(s / 3600) ? `${Math.floor(s / 3600)}:${pad(Math.floor(s / 60) % 60)}` : pad(Math.floor(s / 60))}:${pad(s % 60)}`;
-}
-
-/** Category picker for the pomodoro target + countdown (countdown, not stopwatch). */
-export function recordCard(): string {
-  const p = state.pomodoro;
-  const chips = state.acts.filter(a => !a.arch || a.id === state.pomAct).map(a =>
-    `<button class="chip${state.pomAct === a.id ? ' on' : ''}" style="--c:${a.c}" data-a="pomact" data-id="${a.id}" aria-label="Focus on ${esc(a.n)}">${ico(a)}${esc(a.n)}</button>`
-  ).join('') || '<span class="small mute">No active categories — add one in Settings.</span>';
-  const pom = p
-    ? `<div class="row" style="margin-top:12px"><div><div class="small mute">${p.mode === 'focus' ? 'Focus' : 'Break'} · ${esc(actOf(p.act).n)}</div><div class="clock" id="pomclock">${pomClockText()}</div></div><span class="sp"></span><button class="btn dng" data-a="pomstop">Stop</button></div>`
-    : `<div class="row" style="margin-top:12px"><div class="seg" style="flex:1">${[25, 5].map(m => `<button class="${state.pomDur === m ? 'on' : ''}" data-a="pomdur" data-v="${m}">${m === 25 ? 'Focus' : 'Break'} ${m}</button>`).join('')}</div><button class="btn pri" data-a="pomstart">Start</button></div>`;
-  return `<div class="card tight"><div class="row" style="margin-bottom:10px"><b>Pomodoro</b><span class="sp"></span><span class="small mute">pick a category to focus on</span></div>
-  <div class="chips" id="pomchips">${chips}</div>${pom}</div>`;
-}
-
 /** "How did the plan go?" — every plan entry of the day with its status;
  *  unconfirmed ones on open days carry the As planned / Adjust / Skip buttons. */
 function confirmCards(day: string): string {
@@ -71,7 +50,6 @@ export function todayView(): string {
     <button class="ib" data-a="prev" aria-label="Previous day">${CH('M15 5l-7 7 7 7')}</button>
     <button class="ib" data-a="next" aria-label="Next day">${CH('M9 5l7 7-7 7')}</button></div>
   ${timeline(d)}
-  ${d === TODAY() ? recordCard() : ''}
   ${confirmCards(d)}
   <div class="row" style="margin-top:12px"><button class="btn pri" data-a="close" style="flex:1;padding:14px;border-radius:16px">${state.closed[d] ? 'Day closed · summary' : 'Close day'}</button></div>`;
 }

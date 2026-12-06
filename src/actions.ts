@@ -1,11 +1,11 @@
 import { ACT0, D0, D1, PX, SW, UNCAT } from './constants';
-import { dkey, fmt, hm, nowMin, shift, toMin, TODAY } from './dates';
-import { clearSubEntries, countEntries, dropGoalSub, liveBlock, mkBlock, moveSubEntries, place, reorderActs, trashToUncat } from './logic';
+import { fmt, hm, shift, toMin, TODAY } from './dates';
+import { clearSubEntries, countEntries, dropGoalSub, mkBlock, moveSubEntries, place, reorderActs, trashToUncat } from './logic';
 import { actOf, goalStyle, state } from './state';
 import { collect, makeBackup, parseBackup, saveData, DataError } from './storage';
 import { openSheet, render, switchView, toast } from './ui';
 
-import type { Block, CatSheet, Goal, GoalPeriod } from './types';
+import type { CatSheet, Goal, GoalPeriod } from './types';
 
 /** Every value a [data-a] element can carry. */
 type Action =
@@ -16,7 +16,6 @@ type Action =
   | 'pgomonth' | 'pmonthback' | 'pgoweek' | 'pweekback' | 'pcapply' | 'pper'
   | 'repprev' | 'repnext' | 'rcat'
   | 'edit' | 'aspl' | 'adj' | 'skip'
-  | 'pomact' | 'pomdur' | 'pomstart' | 'pomstop'
   | 'shclose' | 'shtrack' | 'shact' | 'shsub' | 'shdel' | 'shsave' | 'shdone' | 'shskip' | 'shadj'
   | 'close' | 'clclose' | 'clsave'
   | 'expdata' | 'resetall'
@@ -47,38 +46,6 @@ const ym = (v: string | null): { y: number; m: number } => {
   const [y, m] = (v ?? '').split('-').map(Number);
   return { y: y ?? 1970, m: (m ?? 1) - 1 };
 };
-
-/** Per-activity recording helpers (declared before the action table). */
-
-/** Start a stopwatch recording for one activity (parallel-safe). */
-export function startRecording(actId: string): void {
-  if (!actId || state.timers[actId]) return;
-  const n = new Date();
-  state.timers = { ...state.timers, [actId]: { act: actId, day: dkey(n), startMin: n.getHours() * 60 + n.getMinutes(), startTs: Date.now() } };
-}
-
-/** Stop one recording and log it as an actual block; null if none. */
-export function stopRecording(actId: string): Block | null {
-  const t = state.timers[actId];
-  if (!t) return null;
-  const timers = { ...state.timers };
-  delete timers[actId];
-  state.timers = timers;
-  const lb = liveBlock(t, nowMin());
-  const b = mkBlock({ track: 'actual', day: lb.day, start: lb.start, end: lb.end, act: actId }, { name: actOf(actId).n });
-  state.blocks = place(state.blocks, b);
-  return b;
-}
-
-/** Pomodoro countdown finished: log the focused time and clear the timer. */
-export function finalizePomodoro(): void {
-  const p = state.pomodoro;
-  if (!p) return;
-  state.pomodoro = null;
-  const b = stopRecording(p.act);
-  const msg = p.mode === 'focus' ? 'Focus done' : 'Break done';
-  toast(b ? `${msg} · ${hm(b.end - b.start)} recorded` : msg);
-}
 
 /** Editor sheet state with defaults for every field. */
 function mkCatSheet(o: Partial<CatSheet>): CatSheet {
@@ -242,37 +209,6 @@ const ACTIONS: Record<Action, Handler> = {
     if (!p || denyClosed(p.day)) return;
     openSheet({ track: 'actual', day: p.day, start: p.start, end: p.end, act: p.act, sub: p.sub ?? null, name: p.name ?? '', planId: p.id });
   },
-  pomact: ({ id }) => {
-    if (!id || state.pomodoro) return;
-    state.pomAct = id;
-    render();
-  },
-  pomdur: ({ v }) => {
-    const n = num(v);
-    if (n === 25 || n === 5) { state.pomDur = n; render(); }
-  },
-  pomstart: () => {
-    if (state.pomodoro || !state.pomAct) return;
-    const n = new Date();
-    state.pomodoro = {
-      act: state.pomAct,
-      day: dkey(n),
-      mode: state.pomDur === 5 || state.pomDur === 15 ? 'break' : 'focus',
-      durationMin: state.pomDur,
-      endTs: Date.now() + state.pomDur * 60000
-    };
-    // The countdown records the focused activity; reuse a running one.
-    if (!state.timers[state.pomAct]) startRecording(state.pomAct);
-    render();
-  },
-  pomstop: () => {
-    if (!state.pomodoro) return;
-    const p = state.pomodoro;
-    state.pomodoro = null;
-    const b = stopRecording(p.act);
-    toast(b ? `Stopped · ${hm(b.end - b.start)} recorded` : 'Stopped');
-    render();
-  },
   shclose: () => { state.sheet = null; render(); },
   shtrack: ({ v }) => {
     if (state.sheet && (v === 'plan' || v === 'actual')) { state.sheet.track = v; render(); }
@@ -368,7 +304,6 @@ const ACTIONS: Record<Action, Handler> = {
     state.closed = {};
     state.goals = [];
     state.timers = {};
-    state.pomodoro = null;
     state.acts = ACT0.map(a => ({ ...a }));
     state.corrupted = null;
     saveData(collect(state));
@@ -476,8 +411,6 @@ const ACTIONS: Record<Action, Handler> = {
         delete timers[cs.id];
         state.timers = timers;
       }
-      if (state.pomodoro?.act === cs.id) state.pomodoro = null;
-      if (state.pomAct === cs.id) state.pomAct = state.acts.find(x => x.id !== cs.id && !x.arch)?.id ?? UNCAT;
       state.acts = state.acts.filter(x => x.id !== cs.id);
       if (state.catOpen === cs.id) state.catOpen = null;
       toast(`${a.n} deleted`);
@@ -640,8 +573,7 @@ export function importBackup(file: File): void {
       state.notes = data.notes;
       state.closed = data.closed;
       state.goals = data.goals;
-      state.timers = data.timers;
-      state.pomodoro = data.pomodoro && data.pomodoro.day === TODAY() && data.pomodoro.endTs > Date.now() ? data.pomodoro : null;
+      state.timers = {};
       state.corrupted = null;
       saveData(collect(state));
       toast('Backup imported');
@@ -783,7 +715,7 @@ export function initActions(app: HTMLElement): void {
       track: d.track as 'plan' | 'actual',
       start: d.s,
       end: Math.min(d.e, D1),
-      act: d.track === 'actual' ? (state.pomAct || state.acts.find(a => !a.arch)?.id || UNCAT) : (state.acts.find(a => !a.arch)?.id ?? UNCAT)
+      act: state.acts.find(a => !a.arch)?.id ?? UNCAT
     });
   });
 

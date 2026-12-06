@@ -40,15 +40,6 @@ export interface Timer {
   startTs: number;
 }
 
-/** Pomodoro countdown attached to one activity's recording. */
-export interface Pomodoro {
-  act: string;
-  day: string;
-  mode: 'focus' | 'break';
-  durationMin: number;
-  endTs: number;
-}
-
 export type RMode = 'breakdown' | 'compare';
 
 export type Period =
@@ -131,8 +122,6 @@ export interface AppData {
   goals: Goal[];
   /** Per-activity stopwatch recordings, keyed by activity id. */
   timers: Record<string, Timer>;
-  /** Running pomodoro countdown, if any. */
-  pomodoro: Pomodoro | null;
   /** Last period chosen in the Report tab (memorized across reloads). */
   period: Period;
   /** Last Report tab mode: breakdown or compare. */
@@ -179,10 +168,6 @@ export interface GoalSheet {
 export interface State extends Omit<AppData, 'schemaVersion'> {
   tab: Tab;
   day: string;
-  /** Pomodoro segment duration (minutes): 25 focus or 5 break. */
-  pomDur: number;
-  /** Activity selected for the pomodoro countdown target. */
-  pomAct: string;
   sheet: SheetEntry | null;
   closing: boolean;
   period: Period;

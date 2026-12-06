@@ -2,7 +2,7 @@ import { describe, expect, it, beforeEach } from 'vitest';
 import { settingsView } from '../src/views/settings';
 import { sheetView, catEditSheet, goalSheet } from '../src/views/sheets';
 import { reviewView } from '../src/views/report';
-import { recordCard, todayView } from '../src/views/today';
+import { todayView } from '../src/views/today';
 import { calendarView } from '../src/views/calendar';
 import { goalsSection } from '../src/views/goals';
 import { TODAY, weekStartOf } from '../src/dates';
@@ -132,40 +132,11 @@ describe('entry sheet pickers', () => {
   });
 });
 
-describe('pomodoro category picker', () => {
-  beforeEach(() => {
-    state.pomodoro = null;
-    state.pomAct = 'work';
-    state.acts = [
-      { id: 'work', n: 'Work', c: '#3B7BF6', i: 'work', arch: false, subs: [] },
-      { id: 'food', n: 'Meals', c: '#E26FA6', i: 'food', arch: false, subs: [] },
-      { id: 'old', n: 'Old', c: '#8E96A3', i: 'star', arch: true, subs: [] }
-    ];
-  });
-
-  it('chips pick the pomodoro target, not start/stop timers', () => {
-    const html = recordCard();
-    expect(html).toContain('Pomodoro');
-    expect(html).not.toContain('data-a="toggletimer"');
-    expect(html.match(/data-a="pomact"/g)).toHaveLength(2);
-    expect(html).toMatch(/class="chip on" style="--c:#3B7BF6"/);
-    expect(html).not.toContain('data-id="old"');
-  });
-
-  it('keeps a selected archived category visible and marks it', () => {
-    state.pomAct = 'old';
-    const html = recordCard();
-    expect(html).toContain('data-id="old"');
-    expect(html).toMatch(/class="chip on" style="--c:#8E96A3"/);
-  });
-});
-
 describe('closed day is read-only', () => {
   beforeEach(() => {
     state.tab = 'today';
     state.closed = {};
     state.timers = {};
-    state.pomodoro = null;
   });
 
   it('closed day shows no action buttons', () => {
@@ -187,7 +158,6 @@ describe('how did the plan go card', () => {
     state.tab = 'today';
     state.closed = {};
     state.timers = {};
-    state.pomodoro = null;
     state.day = TODAY();
     state.blocks = [
       { id: 'p1', track: 'plan', day: TODAY(), start: 480, end: 600, act: 'work' },
