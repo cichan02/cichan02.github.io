@@ -1,9 +1,10 @@
 import { ACT0, D0, D1, PX, SW, UNCAT } from './constants';
 import { fmt, hm, shift, toMin, TODAY } from './dates';
 import { clearSubEntries, countEntries, dropGoalSub, mkBlock, moveSubEntries, place, reorderActs, trashToUncat } from './logic';
+import { decodePeriod } from './periods';
 import { actOf, goalStyle, goalTitle, state } from './state';
 import { collect, makeBackup, parseBackup, saveData, DataError } from './storage';
-import { openSheet, render, switchView, toast } from './ui';
+import { openSheet, render, switchView, toast, closeWithAnim } from './ui';
 
 import type { CatSheet, Goal, GoalPeriod } from './types';
 
@@ -49,12 +50,8 @@ const ym = (v: string | null): { y: number; m: number } => {
 
 /** Parse an encoded period into state (shared by pper and prel). */
 function applyPeriod(v: string): void {
-  if (v.startsWith('d:')) state.period = { t: 'day', day: v.slice(2) };
-  else if (v.startsWith('w:')) state.period = { t: 'week', day: v.slice(2) };
-  else if (v.startsWith('m:')) { const { y, m } = ym(v.slice(2)); state.period = { t: 'month', y, m }; }
-  else if (v.startsWith('y:')) state.period = { t: 'year', y: num(v.slice(2)) };
-  else if (v.startsWith('r')) state.period = { t: 'range', n: num(v.slice(1)) };
-  else if (v === 'all') state.period = { t: 'all' };
+  const p = decodePeriod(v);
+  if (p) state.period = p;
 }
 
 /** Close the period sheet and reset its drill-down state. */
@@ -84,11 +81,13 @@ const denyClosed = (day: string): boolean => {
 const ACTIONS: Record<Action, Handler> = {
   backdrop: ({ el, ev }) => {
     if (ev.target !== el) return;
-    state.sheet = null;
-    state.closing = false;
-    state.psheet = false;
-    state.cs = null;
-    render();
+    closeWithAnim(() => {
+      state.sheet = null;
+      state.closing = false;
+      state.psheet = false;
+      state.cs = null;
+      state.gs = null;
+    });
   },
   tab: ({ v }) => {
     if (!v || state.tab === v) return;
@@ -135,7 +134,7 @@ const ACTIONS: Record<Action, Handler> = {
     state.custom = state.period.t === 'custom' ? { ...state.period } : { start: shift(TODAY(), -6), end: TODAY() };
     render();
   },
-  pclose: () => { state.psheet = false; render(); },
+  pclose: () => closeWithAnim(() => { state.psheet = false; }),
   rmode: ({ v }) => {
     if (v === 'breakdown' || v === 'compare') { state.rmode = v; state.rcat = null; render(); }
   },
@@ -222,7 +221,7 @@ const ACTIONS: Record<Action, Handler> = {
     if (!b || denyClosed(b.day)) return;
     openSheet({ ...b });
   },
-  shclose: () => { state.sheet = null; render(); },
+  shclose: () => closeWithAnim(() => { state.sheet = null; }),
   shtrack: ({ v }) => {
     if (state.sheet && (v === 'plan' || v === 'actual')) { state.sheet.track = v; render(); }
   },
@@ -310,7 +309,7 @@ const ACTIONS: Record<Action, Handler> = {
     render();
   },
   close: () => { state.closing = true; state.animSheet = true; render(); },
-  clclose: () => { state.closing = false; render(); },
+  clclose: () => closeWithAnim(() => { state.closing = false; }),
   clsave: () => { state.closed[state.day] = true; state.closing = false; toast('Day closed'); },
   expdata: () => {
     const blob = new Blob([JSON.stringify(makeBackup(state), null, 2)], { type: 'application/json' });
@@ -368,7 +367,7 @@ const ACTIONS: Record<Action, Handler> = {
   },
 
   /* ---------- categories: editor sheet ---------- */
-  csclose: () => { state.cs = null; render(); },
+  csclose: () => closeWithAnim(() => { state.cs = null; }),
   csicopen: () => { if (state.cs) { state.cs.iconOpen = !state.cs.iconOpen; render(); } },
   cscopen: () => { if (state.cs) { state.cs.colorOpen = !state.cs.colorOpen; render(); } },
   csicon: ({ v }) => { if (state.cs && v) { state.cs.icon = v; render(); } },
@@ -479,17 +478,18 @@ const ACTIONS: Record<Action, Handler> = {
     render();
   },
   gper: ({ v }) => {
-    if (!v) return;
+    const p = decodePeriod(v);
+    if (!p) return;
     const sel = state.gsel;
-    if (v.startsWith('d:')) sel.day = v.slice(2);
-    else if (v.startsWith('w:')) sel.week = v.slice(2);
-    else if (v.startsWith('m:')) { const { y, m } = ym(v.slice(2)); sel.month = { y, m }; }
-    else if (v.startsWith('y:')) sel.year = num(v.slice(2));
+    if (p.t === 'day') sel.day = p.day;
+    else if (p.t === 'week') sel.week = p.day;
+    else if (p.t === 'month') sel.month = { y: p.y, m: p.m };
+    else if (p.t === 'year') sel.year = p.y;
     render();
   },
 
   /* ---------- goal editor sheet ---------- */
-  gsclose: () => { state.gs = null; render(); },
+  gsclose: () => closeWithAnim(() => { state.gs = null; }),
   gsicopen: () => { if (state.gs) { state.gs.iconOpen = !state.gs.iconOpen; render(); } },
   gscopen: () => { if (state.gs) { state.gs.colorOpen = !state.gs.colorOpen; render(); } },
   gsicon: ({ v }) => { if (state.gs && v) { state.gs.icon = v; state.gs.iconPicked = true; render(); } },

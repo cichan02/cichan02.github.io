@@ -192,7 +192,6 @@ export interface State extends Omit<AppData, 'schemaVersion'> {
   cs: CatSheet | null;
   /** Report tab: focused category from a tapped breakdown segment. */
   rcat: string | null;
-  toast: string;
   scroll: number | null;
   animView: boolean;
   animSheet: boolean;
@@ -212,6 +211,8 @@ export interface State extends Omit<AppData, 'schemaVersion'> {
 export interface StatsResult {
   P: Record<string, number>;
   A: Record<string, number>;
+  /** Match minutes per activity (plan ∩ actual) — one pass, no rescans. */
+  M: Record<string, number>;
   plan: number;
   act: number;
   match: number;

@@ -26,11 +26,14 @@ const IC: Record<string, string> = {
 
 export const iconKeys = (): string[] => Object.keys(IC);
 
-/** Tolerate icon values prefixed by an earlier pack experiment. */
-const stripPack = (k: string): string => (k.startsWith('full:') ? k.slice(5) : k);
+/** Tolerate icon values prefixed by an earlier pack experiment ("full:work"). */
+export const stripPack = (k: string): string => (k.startsWith('full:') ? k.slice(5) : k);
 
 const icon = (k: string, extra = ''): string =>
   `<svg viewBox="0 0 24 24" fill="currentColor" ${extra}>${IC[stripPack(k)] ?? IC['star']}</svg>`;
+
+/** Trash glyph path, shared by the delete buttons across sheets. */
+export const TRASH = '<path d="M4 7h16M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M6 7v13a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7M10 11v6M14 11v6"/>';
 
 /** Icon badge from anything carrying a colour and an icon key (activities, goals). */
 export const ico = (a: { c: string; i: string }, cls = ''): string =>

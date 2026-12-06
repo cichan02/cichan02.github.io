@@ -9,11 +9,12 @@ import { todayView } from './views/today';
 import { calendarView } from './views/calendar';
 import { reviewView } from './views/report';
 import { settingsView } from './views/settings';
-import { closeView, periodSheet, sheetView, catEditSheet, goalSheet } from './views/sheets';
+import { sheetView, closeView } from './views/entry-sheet';
+import { periodSheet } from './views/period-sheet';
+import { catEditSheet, goalSheet } from './views/editors';
 
 const appEl = document.getElementById('app');
-if (!appEl) throw new Error('#app element missing');
-const app: HTMLElement = appEl;
+const app: HTMLElement = appEl ?? document.body;
 
 const TABS: Array<[Tab, string]> = [['today', 'Today'], ['calendar', 'Plan'], ['report', 'Report'], ['settings', 'Settings']];
 
@@ -58,8 +59,7 @@ export function render(): void {
     (state.closing ? closeView(as) : '') +
     (state.psheet ? periodSheet() : '') +
     (state.cs ? catEditSheet(as) : '') +
-    (state.gs ? goalSheet(as) : '') +
-    (state.toast ? `<div class="toast" role="status">${esc(state.toast)}</div>` : '');
+    (state.gs ? goalSheet(as) : '');
 
   scheduleSave(collect(state));
   state.pop = null;
@@ -79,12 +79,27 @@ export function render(): void {
 }
 
 let toastTimer: ReturnType<typeof setTimeout> | null = null;
+/** Persistent toast node — updated directly, never via render(). */
+function toastEl(): HTMLElement {
+  let el = document.getElementById('toast');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'toast';
+    el.className = 'toast';
+    el.setAttribute('role', 'status');
+    document.body.appendChild(el);
+  }
+  return el;
+}
 
 export function toast(m: string): void {
-  state.toast = m;
-  render();
+  const el = toastEl();
+  el.textContent = m;
+  el.classList.add('show');
   if (toastTimer !== null) clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { state.toast = ''; render(); }, 2200);
+  toastTimer = setTimeout(() => {
+    el.classList.remove('show');
+  }, 2200);
 }
 
 export function openSheet(o: Partial<SheetEntry>): void {
@@ -108,6 +123,18 @@ export function switchView(): void {
   // every tab switch). The double rAF waits until the scroll has actually
   // been painted, then swaps the view.
   requestAnimationFrame(() => requestAnimationFrame(render));
+}
+
+/**
+ * Dismiss the open bottom sheet with a slide-down, then apply the state
+ * change and re-render. Used by the explicit close actions (backdrop tap,
+ * ✕ buttons); data-saving actions close instantly.
+ */
+export function closeWithAnim(mutate: () => void): void {
+  const el = app.querySelector<HTMLElement>('.bd');
+  if (!el) { mutate(); render(); return; }
+  el.classList.add('out');
+  setTimeout(() => { mutate(); render(); }, 190);
 }
 
 /** "New version available" banner for the service worker update. */

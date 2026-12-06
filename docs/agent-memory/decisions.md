@@ -169,3 +169,25 @@ removed entirely. `pper`/`prel` share `applyPeriod()` + `closePicker()`.
 Consequences: Same period value can render different strips depending on
 where it was picked — intended. Regression test: absolute-pick-today keeps
 the month strip.
+
+D-014 | 2026-12-06 | accepted | Perf + refactor + animation batch
+
+Context: User asked for refactoring, speed and animation improvements.
+Decision: (Perf) `stats()` now emits per-activity match `M` in its single
+pass; the Report uses it instead of per-row `ovAct()` rescans (ovAct
+removed). Toast became a persistent `#toast` node updated outside render()
+— no double re-render per toast, no animation replay on stray renders.
+`periodSheet` builds year/month `Set`s once per render. (Refactor)
+`views/sheets.ts` split into `entry-sheet.ts`, `period-sheet.ts`,
+`editors.ts`; shared `chips.ts` chip builder for Report + Goals; new
+`periods.ts` codec as the single encode/decode of the chip protocol
+(applyPeriod + gper now use it); dead CSS removed (pomodoro leftovers
+.timer/.clock/.rec/@keyframes bl and .al/.ring/.subs/.subr/.sact/.nsrow/
+.scount — all verified unused); `stripPack` exported from icons and reused
+by storage's normIcon. (Animation) sheet dismissals slide out ~190 ms via
+`closeWithAnim` (explicit ✕/backdrop only; saving closes stay instant);
+`.qp` chips transition color/underline 120 ms; `.chip` selection shadow
+transitions 150 ms; toast slides via opacity/transform transition.
+Consequences: `ui.ts` no longer throws when #app is missing (falls back to
+body — needed for happy-dom toast test). No behavior changes otherwise;
+114 → 115 tests green.

@@ -1,10 +1,13 @@
 import { describe, expect, it, beforeEach } from 'vitest';
 import { settingsView } from '../src/views/settings';
-import { sheetView, catEditSheet, goalSheet, periodSheet } from '../src/views/sheets';
+import { sheetView } from '../src/views/entry-sheet';
+import { periodSheet } from '../src/views/period-sheet';
+import { catEditSheet, goalSheet } from '../src/views/editors';
 import { reviewView } from '../src/views/report';
 import { todayView } from '../src/views/today';
 import { calendarView } from '../src/views/calendar';
 import { goalsSection } from '../src/views/goals';
+import { toast } from '../src/ui';
 import { TODAY, weekStartOf, shift, parseKey, pad, dkey } from '../src/dates';
 import { goalStyle, goalTitle, state } from '../src/state';
 import { SW } from '../src/constants';
@@ -273,6 +276,16 @@ describe('review compare donut wrapper', () => {
     expect(html).toMatch(/<div class="pie"><svg/);
     // mode pill icons are real SVG markup, not escaped path soup
     expect(html).not.toContain('&lt;path');
+  });
+});
+
+describe('toast (persistent node)', () => {
+  it('shows a message without touching the app tree', () => {
+    const appBefore = document.getElementById('app')?.innerHTML;
+    toast('Backup exported');
+    expect(document.getElementById('toast')?.textContent).toBe('Backup exported');
+    expect(document.getElementById('toast')?.className).toContain('show');
+    expect(document.getElementById('app')?.innerHTML).toBe(appBefore);
   });
 });
 

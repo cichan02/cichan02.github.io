@@ -21,8 +21,10 @@ const isDay = (v: unknown): v is string => {
   return (y ?? 0) > 1900 && (m ?? 0) >= 1 && (m ?? 0) <= 12 && (d ?? 0) >= 1 && (d ?? 0) <= 31;
 };
 
+import { stripPack } from './icons';
+
 /** Icon values from an earlier pack experiment are stored with a "full:" prefix. */
-const normIcon = (v: string): string => (v.startsWith('full:') ? v.slice(5) : v);
+const normIcon = stripPack;
 
 function validateActivity(raw: unknown): Activity {
   if (!isObj(raw)) throw new DataError('Activity: expected an object');

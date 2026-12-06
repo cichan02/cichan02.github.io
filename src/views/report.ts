@@ -1,19 +1,12 @@
 import { bigDonut, donut, planFactRows, toItems } from '../charts';
 import { dkey, hm, pad, parseKey, shift, TODAY, weekStartOf } from '../dates';
 import { CH, SVG } from '../icons';
-import { adherence, ovAct, periodDays, periodIsFuture, stats } from '../logic';
+import { adherence, periodDays, periodIsFuture, stats } from '../logic';
+import { encodePeriod as enc } from '../periods';
 import { actOf, state } from '../state';
+import { chip } from './chips';
 import { esc } from '../util';
 import type { Period } from '../types';
-
-/** Encode a period into a compact data-v value for quick chips. */
-export const enc = (p: Period): string =>
-  p.t === 'day' ? 'd:' + p.day
-  : p.t === 'week' ? 'w:' + p.day
-  : p.t === 'month' ? 'm:' + p.y + '-' + pad(p.m + 1)
-  : p.t === 'year' ? 'y:' + p.y
-  : p.t === 'range' ? 'r' + p.n
-  : '';
 
 /** Whether `p` is the currently selected period. */
 export const periodIs = (p: Period): boolean => {
@@ -46,7 +39,7 @@ export function reviewView(): string {
   const ids = [...new Set([...Object.keys(st.P), ...Object.keys(st.A)])];
   const rows = ids.map(id => ({ id, p: st.P[id] ?? 0, a: st.A[id] ?? 0 })).sort((x, y) => (y.p + y.a) - (x.p + x.a));
   const worst = rows.filter(r => r.p > 0)
-    .map(r => ({ ...r, lost: r.p - ovAct(state.blocks, state.timers, days, r.id) }))
+    .map(r => ({ ...r, lost: r.p - (stAll.M[r.id] ?? 0) }))
     .sort((x, y) => y.lost - x.lost)[0];
   const cur = new Date();
   /* Quick chip strip, derived from `chipBase` — the last real period picked.
@@ -108,14 +101,12 @@ export function reviewView(): string {
     strip = REL;
   }
   const DOT = '<span class="qdot" aria-hidden="true">·</span>';
-  const chip = (l: string, val: string, on: boolean, dim = false, act = 'pper'): string =>
-    `<button class="qp${on ? ' on' : ''}${dim ? ' dim' : ''}" data-a="${act}" data-v="${val}">${esc(l)}</button>`;
   // The relative strip's chips must keep the strip relative (prel); the
   // absolute strips' chips re-derive from the picked period (pper).
   const groupAct = state.chipRel ? 'prel' : 'pper';
-  const chips = strip.map(([l, p]) => chip(l, enc(p), periodIs(p), periodIsFuture(p), groupAct)).join('')
-    + DOT + chip('Complete History', 'all', periodIs({ t: 'all' }))
-    + DOT + chip('Custom', '', state.period.t === 'custom', false, 'pcustom');
+  const chips = strip.map(([l, p]) => chip({ label: l, value: enc(p), on: periodIs(p), dim: periodIsFuture(p), act: groupAct })).join('')
+    + DOT + chip({ label: 'Complete History', value: 'all', on: periodIs({ t: 'all' }) })
+    + DOT + chip({ label: 'Custom', value: '', on: state.period.t === 'custom', act: 'pcustom' });
   const empty = !stAll.plan && !stAll.act;
   const body = empty
     ? `<div class="card" style="padding:30px 16px;text-align:center"><div class="mute">No entries in this period yet.</div></div>`

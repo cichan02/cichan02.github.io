@@ -83,14 +83,18 @@ export const stats = (blocks: Block[], timers: Record<string, Timer>, days: stri
     const slot = t ? byDay.get(t.day) : undefined;
     if (t && slot) slot.a.push(liveBlock(t, minNow));
   }
-  const P: Record<string, number> = {}, A: Record<string, number> = {};
+  const P: Record<string, number> = {}, A: Record<string, number> = {}, M: Record<string, number> = {};
   let plan = 0, act = 0, match = 0;
   for (const { p, a } of byDay.values()) {
     for (const pl of p) {
       const dur = pl.end - pl.start;
       P[pl.act] = (P[pl.act] ?? 0) + dur;
       plan += dur;
-      for (const ac of a) if (ac.act === pl.act) match += ov(pl.start, pl.end, ac.start, ac.end);
+      for (const ac of a) if (ac.act === pl.act) {
+        const m = ov(pl.start, pl.end, ac.start, ac.end);
+        match += m;
+        M[pl.act] = (M[pl.act] ?? 0) + m;
+      }
     }
     for (const ac of a) {
       const dur = ac.end - ac.start;
@@ -98,28 +102,7 @@ export const stats = (blocks: Block[], timers: Record<string, Timer>, days: stri
       act += dur;
     }
   }
-  return { P, A, plan, act, match };
-};
-
-/** Match minutes for a single activity over `days` (single pass). */
-export const ovAct = (blocks: Block[], timers: Record<string, Timer>, days: string[], actId: string): number => {
-  const byDay = new Map<string, { p: Block[]; a: Block[] }>();
-  for (const d of days) byDay.set(d, { p: [], a: [] });
-  for (const b of blocks) {
-    if (b.act !== actId) continue;
-    const slot = byDay.get(b.day);
-    if (slot) (b.track === 'plan' ? slot.p : slot.a).push(b);
-  }
-  const minNow = minuteOfDay();
-  for (const k in timers) {
-    const t = timers[k];
-    const slot = t ? byDay.get(t.day) : undefined;
-    if (t && slot) slot.a.push(liveBlock(t, minNow));
-  }
-  let m = 0;
-  for (const { p, a } of byDay.values())
-    for (const pl of p) for (const ac of a) m += ov(pl.start, pl.end, ac.start, ac.end);
-  return m;
+  return { P, A, M, plan, act, match };
 };
 
 /** Per-day totals for calendar dots: {pm, am, P, A}. */

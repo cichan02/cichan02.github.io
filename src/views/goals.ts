@@ -2,6 +2,7 @@ import { calInfo, goalProgress } from '../logic';
 import type { GoalProgress } from '../logic';
 import { hm, parseKey, pad, shift, TODAY, weekStartOf } from '../dates';
 import { CH, ico } from '../icons';
+import { chip } from './chips';
 import { state } from '../state';
 import { esc } from '../util';
 import type { Goal, GoalPeriod } from '../types';
@@ -60,7 +61,7 @@ function chipRow(m: GoalPeriod): string {
     for (let y = firstYear(); y <= cur; y++) chips.push([String(y), 'y:' + y]);
   }
   const on = selVal(m);
-  return `<div class="qrow">${chips.map(([l, v]) => `<button class="qp${v === on ? ' on' : ''}" data-a="gper" data-v="${v}">${esc(l)}</button>`).join('')}</div>`;
+  return `<div class="qrow">${chips.map(([l, v]) => chip({ label: l, value: v, on: v === on, act: 'gper' })).join('')}</div>`;
 }
 
 /** One goal row: icon, title, logged/limit and a progress bar with a now-tick. */

@@ -10,9 +10,16 @@ Mutable (edit, overwrite, prune and etc.). Keep entries short and actionable.
   - State: single mutable object in `state.ts`; persistence `storage.ts`
     (schema v4, key `doubleDay_v2`, strict validate() → DataError, never
     overwrite corrupted store; debounced save; nested versioned backups).
-  - Pure logic in `logic.ts` (place() overlap trim/split, stats/ovAct,
-    periodDays, category helpers). Views in `src/views/` (today, calendar,
-    report, sheets, settings); charts.ts = SVG donuts/bars.
+  - Pure logic in `logic.ts` (place() overlap trim/split, stats() single
+    pass incl. per-activity match `M`, periodDays, category helpers).
+    Views in `src/views/` (today, calendar, report, goals, entry-sheet,
+    period-sheet, editors, chips); charts.ts = SVG donuts/bars.
+    `periods.ts` = the only encode/decode of the `d:/w:/m:/y:/rN/all` chip
+    protocol (used by report, sheets, actions).
+  - Toast is a persistent `#toast` node updated outside render() (D-014);
+    sheet dismissals animate out via `closeWithAnim` (~190 ms), data-saving
+    closes are instant. `stats().M` replaced the O(categories × blocks)
+    ovAct rescans in the Report.
   - Domain: activities + subactivities (trash → Uncategorised stub), blocks on
     plan/actual tracks (10-min grid, 06:00–24:00), per-activity stopwatches
     (no UI since 2026-12-06 — pomodoro timer removed for now; `timers` stays

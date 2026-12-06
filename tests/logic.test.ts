@@ -108,6 +108,9 @@ describe('stats()', () => {
     expect(st.plan).toBe(180);
     expect(st.act).toBe(120);
     expect(st.match).toBe(60); // 480..540 overlaps p1
+    expect(st.M['work']).toBe(60);
+    expect(st.M['study']).toBe(0); // zero-length overlap still counts as a pair
+    expect(st.M['other']).toBeUndefined();
   });
 
   it('counts overlap only within the same activity', () => {

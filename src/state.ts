@@ -28,7 +28,6 @@ export const state: State = {
   catOpen: null,
   cs: null,
   rcat: null,
-  toast: '',
   scroll: null,
   animView: true,
   animSheet: false,
