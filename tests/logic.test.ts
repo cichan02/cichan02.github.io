@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { daysBetween, fmt, parseKey, shift, toMin, weekStartOf, lastDays, hm, TODAY } from '../src/dates';
-import { getBlocks, liveBlock, mkBlock, periodDays, place, stats, countEntries, trashToUncat, clearSubEntries, moveSubEntries, reorderActs, goalLogged, goalProgress, goalRange, periodIsFuture } from '../src/logic';
+import { getBlocks, liveBlock, mkBlock, periodDays, place, stats, countEntries, trashToUncat, clearSubEntries, moveSubEntries, reorderActs, goalLogged, goalPlanned, goalProgress, goalRange, periodIsFuture } from '../src/logic';
 import { icon, iconKeys } from '../src/icons';
 import { D0 } from '../src/constants';
 import type { Block, Goal, GoalSel, Period } from '../src/types';
@@ -358,6 +358,29 @@ describe('goals', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it('goalPlanned sums plan minutes, skipped included, and ignores actual and other days', () => {
+    const blocks = [
+      PLAN('p1', 480, 600, 'work'),                      // 120 in-range planned work
+      PLAN('p2', 720, 780, 'work', '2026-01-06'),        // 60 more, next day
+      { ...PLAN('p3', 840, 900, 'work'), status: 'skipped' as const }, // 60, skipped but still planned
+      PLAN('p4', 960, 1020, 'other'),                    // other category
+      ACTUAL('a1', 480, 600, 'work')                     // actual never counts
+    ];
+    const days = ['2026-01-05', '2026-01-06'];
+    expect(goalPlanned(blocks, days, goal())).toBe(240);
+    expect(goalPlanned(blocks, days, goal({ act: 'other' }))).toBe(60);
+    expect(goalPlanned(blocks, days, goal({ act: null }))).toBe(300);
+    const withSub = [...blocks, blk({ id: 'p5', track: 'plan', day: '2026-01-05', start: 480, end: 530, act: 'work', sub: 's1' })];
+    expect(goalPlanned(withSub, days, goal({ sub: 's1' }))).toBe(50);
+  });
+
+  it('goalProgress carries the planned minutes', () => {
+    const blocks = [PLAN('p1', 480, 600, 'work'), ACTUAL('a1', 480, 540, 'work')];
+    const pr = goalProgress(goal({ limit: 4 }), SEL, blocks, {});
+    expect(pr.planned).toBe(120);
+    expect(pr.logged).toBe(60);
   });
 
   it('goalProgress computes fill and over; tick only inside the current period', () => {

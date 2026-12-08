@@ -290,6 +290,8 @@ textarea{resize:vertical;min-height:64px}
 .grow .gv.over b{color:var(--bad)}
 .grow .gv.zero{color:var(--mute)}
 .grow .bar{display:block}
+/* planned-hours mark on a goal bar: taller than the now-tick so the two marks tell apart */
+.grow .bar b.pm{top:-5px;bottom:-5px}
 .lim{display:flex;align-items:center;gap:8px}
 .lim input{flex:1;min-width:0}
 .lim .u{background:var(--soft);border-radius:12px;padding:10px 14px;font-weight:700}

@@ -657,6 +657,24 @@ describe('goals section', () => {
     expect(html).toMatch(/<b style="left:calc\(/);
   });
 
+  it('a goal bar carries a black mark at the planned-hours position', () => {
+    state.goals = [goal({ id: 'd1', period: 'day', limit: 4 })];
+    state.blocks = [
+      { id: 'p1', track: 'plan', day: TODAY(), start: 480, end: 720, act: 'work' },  // 4 h planned
+      { id: 'a1', track: 'actual', day: TODAY(), start: 480, end: 540, act: 'work' } // 1 h logged
+    ];
+    const html = goalsSection({});
+    // mark = planned/limit of the bar, capped at 99% — here exactly the limit
+    expect(html).toMatch(/<b class="pm" style="left:calc\(99\.0% - 1px\)"><\/b>/);
+
+    state.blocks = [{ id: 'p2', track: 'plan', day: TODAY(), start: 480, end: 600, act: 'work' }]; // 2 h planned
+    expect(goalsSection({})).toMatch(/<b class="pm" style="left:calc\(50\.0% - 1px\)"><\/b>/);
+
+    // nothing planned — no mark
+    state.blocks = [{ id: 'a2', track: 'actual', day: TODAY(), start: 480, end: 600, act: 'work' }];
+    expect(goalsSection({})).not.toContain('class="pm"');
+  });
+
   it('rows with nothing logged are greyed out', () => {
     state.goals = [goal({ id: 'w1' })];
     const html = goalsSection({});

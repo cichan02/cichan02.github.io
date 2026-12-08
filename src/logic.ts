@@ -212,10 +212,29 @@ export const goalLogged = (
   return m;
 };
 
+/**
+ * Minutes planned for a goal's target over `days`: plan entries only,
+ * skipped ones included — they were still planned time. Live recordings
+ * never carry a plan, so timers are not consulted.
+ */
+export const goalPlanned = (blocks: Block[], days: string[], g: Goal): number => {
+  const set = new Set(days);
+  let m = 0;
+  for (const b of blocks) {
+    if (b.track !== 'plan' || !set.has(b.day)) continue;
+    if (g.act !== null && b.act !== g.act) continue;
+    if (g.sub && b.sub !== g.sub) continue;
+    m += b.end - b.start;
+  }
+  return m;
+};
+
 /** Progress of one goal against its selected period. */
 export interface GoalProgress {
   /** Minutes logged so far. */
   logged: number;
+  /** Minutes planned (plan-track entries matching the goal). */
+  planned: number;
   /** Limit in minutes. */
   limit: number;
   /** logged/limit capped at 1 — the bar fill. */
@@ -234,11 +253,13 @@ export const goalProgress = (
 ): GoalProgress => {
   const days = goalRange(sel, g.period);
   const logged = goalLogged(blocks, timers, days, g);
+  const planned = goalPlanned(blocks, days, g);
   const limit = Math.round(g.limit * 60);
   const idx = days.indexOf(TODAY());
   const tick = idx >= 0 ? (idx + minuteOfDay() / 1440) / days.length : null;
   return {
     logged,
+    planned,
     limit,
     fill: limit > 0 ? Math.min(1, logged / limit) : 0,
     tick,
