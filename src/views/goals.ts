@@ -64,17 +64,16 @@ function chipRow(m: GoalPeriod, info: CalInfo): string {
   return `<div class="qrow">${chips.map(([l, v]) => chip({ label: l, value: v, on: v === on, act: 'gper' })).join('')}</div>`;
 }
 
-/** One goal row: icon, title, logged/limit and a progress bar with a now-tick. */
+/** One goal row: icon, title, logged/limit and a progress bar with the planned mark. */
 function goalRow(g: Goal, pr: GoalProgress): string {
   const logged = pr.logged ? esc(hm(pr.logged)) : '0';
-  const tick = pr.tick != null ? `<b style="left:calc(${(pr.tick * 100).toFixed(1)}% - 1px)"></b>` : '';
   // Black mark for the planned hours — like the plan tick on the Report bars.
   const mark = pr.limit > 0 && pr.planned > 0
     ? `<b class="pm" style="left:calc(${Math.min(99, (pr.planned / pr.limit) * 100).toFixed(1)}% - 1px)"></b>`
     : '';
   return `<button class="grow" data-a="gsedit" data-id="${g.id}" aria-label="Edit ${esc(g.n)}">
     <span class="row">${ico(g)}<span class="gn">${esc(g.n)}</span><span class="sp"></span><span class="gv${pr.over ? ' over' : ''}${pr.logged ? '' : ' zero'}"><b>${logged}</b> / ${esc(hm(pr.limit))}</span></span>
-    <span class="bar" style="--c:${pr.over ? 'var(--bad)' : 'var(--acc)'}"><i style="width:${(pr.fill * 100).toFixed(1)}%"></i>${mark}${tick}</span>
+    <span class="bar" style="--c:${pr.over ? 'var(--bad)' : 'var(--acc)'}"><i style="width:${(pr.fill * 100).toFixed(1)}%"></i>${mark}</span>
   </button>`;
 }
 

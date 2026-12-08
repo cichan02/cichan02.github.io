@@ -239,3 +239,17 @@ the ` ✕` mark is bare text after it, so the CSS
 the mark stays unstruck. Opacities unchanged (45/80/100, going already 80%).
 Consequences: Crossed = solid box + struck name + clean ✕; no overlay
 element in the markup. 118 tests green.
+
+D-018 | 2026-12-08 | accepted | Goal bars: planned mark only (now-tick removed)
+
+Context: After adding the planned-hours black mark to the goal bars on the
+Plan tab, each bar showed two black marks — the planned mark and the
+elapsed-fraction now-tick.
+Decision: The now-tick is removed from goal bars; the planned mark (`b.pm`)
+is the only black mark on a goal bar. `GoalProgress.tick` and its
+computation are gone from `logic.ts` (goal bars were its only consumer).
+Report bars keep their plan tick. The `.pm` override (taller than the bar)
+stays so the mark reads clearly against the 8px bar.
+Consequences: `goalProgress` no longer computes the elapsed fraction;
+tick tests removed, view test asserts no bare `<b style="left:calc(`
+on goal bars. 120 tests green.

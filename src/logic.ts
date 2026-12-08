@@ -239,8 +239,6 @@ export interface GoalProgress {
   limit: number;
   /** logged/limit capped at 1 — the bar fill. */
   fill: number;
-  /** Fraction of the period already elapsed, or null outside the current period. */
-  tick: number | null;
   /** Logged more than the limit allows. */
   over: boolean;
 }
@@ -255,14 +253,11 @@ export const goalProgress = (
   const logged = goalLogged(blocks, timers, days, g);
   const planned = goalPlanned(blocks, days, g);
   const limit = Math.round(g.limit * 60);
-  const idx = days.indexOf(TODAY());
-  const tick = idx >= 0 ? (idx + minuteOfDay() / 1440) / days.length : null;
   return {
     logged,
     planned,
     limit,
     fill: limit > 0 ? Math.min(1, logged / limit) : 0,
-    tick,
     over: logged > limit
   };
 };

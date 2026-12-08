@@ -653,8 +653,8 @@ describe('goals section', () => {
     expect(html).toContain('/ 1 h');
     expect(html).toMatch(/class="gv over"/);
     expect(html).toMatch(/bar" style="--c:var\(--bad\)"/);
-    // today's period carries the elapsed-fraction tick
-    expect(html).toMatch(/<b style="left:calc\(/);
+    // the bar carries no now-tick anymore — at most the planned mark
+    expect(html).not.toMatch(/<b style="left:calc\(/);
   });
 
   it('a goal bar carries a black mark at the planned-hours position', () => {

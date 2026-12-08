@@ -383,30 +383,18 @@ describe('goals', () => {
     expect(pr.logged).toBe(60);
   });
 
-  it('goalProgress computes fill and over; tick only inside the current period', () => {
+  it('goalProgress computes fill and over', () => {
     const blocks = [ACTUAL('a1', 480, 720, 'work')]; // 240 min
     const pr = goalProgress(goal({ limit: 4 }), SEL, blocks, {});
     expect(pr.logged).toBe(240);
     expect(pr.limit).toBe(240);
     expect(pr.fill).toBe(1);
     expect(pr.over).toBe(false);
-    expect(pr.tick).toBeNull(); // SEL periods are in January, real "today" is later
     const over = goalProgress(goal({ limit: 1 }), SEL, blocks, {});
     expect(over.over).toBe(true);
     expect(over.fill).toBe(1);
     const idle = goalProgress(goal({ limit: 4 }), SEL, [], {});
     expect(idle.fill).toBe(0);
     expect(idle.over).toBe(false);
-  });
-
-  it('tick marks the elapsed fraction of the current period', () => {
-    vi.useFakeTimers();
-    try {
-      vi.setSystemTime(new Date(2026, 0, 5, 12, 0)); // half of the day is gone
-      expect(goalProgress(goal({ period: 'day' }), SEL, [], {}).tick).toBeCloseTo(0.5);
-      expect(goalProgress(goal(), SEL, [], {}).tick).toBeCloseTo(0.5 / 7); // week Jan 5–11
-    } finally {
-      vi.useRealTimers();
-    }
   });
 });
